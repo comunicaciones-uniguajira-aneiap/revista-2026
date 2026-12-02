@@ -5,6 +5,8 @@ import { RUTA_IMG } from "./config.js";
 import { parseHash, formatHash } from "./routing.js";
 import { seccionDePagina, validarSecciones } from "./secciones.js";
 import { planPrecarga } from "./precarga.js";
+import { puntuar, perfilesGanadores } from "./quiz.js";
+import { COLORES } from "./config.js";
 
 // A4 vertical: la proporcion de la revista. StPageFlip necesita una medida
 // base y escala desde ahi.
@@ -149,6 +151,7 @@ function alCambiarPagina(hojaIzquierda) {
   actualizarContador();
   marcarMiniatura(estado.pagina);
   marcarSeccionActiva();
+  actualizarBotonTest();
   precargar(estado.pagina);
   const hash = formatHash({ vista: "revista", pagina: estado.pagina });
   if (location.hash !== hash) {
@@ -521,6 +524,12 @@ function conectarIndice() {
 /** El hash manda: al cargar y cada vez que cambia (boton atras incluido). */
 function atenderHash() {
   const destino = parseHash(location.hash, estado.total, estado.secciones);
+
+  if (destino.vista === "test") {
+    if (!testEstaAbierto()) abrirTest();
+    return;
+  }
+  if (testEstaAbierto()) cerrarTest();
   if (destino.pagina !== estado.pagina) {
     irA(destino.pagina);
   }
@@ -550,8 +559,202 @@ async function copiarEnlace() {
   }, 4000);
 }
 
+// ---- Test "¿Que tipo de ANEIAPo eres?" -----------------------------------
+
+const prueba = {
+  datos: null,
+  indice: 0,
+  respuestas: [],
+};
+
+function testEstaAbierto() {
+  return !$("test").hidden;
+}
+
+async function cargarDatosTest() {
+  if (!prueba.datos) prueba.datos = await leerJSON("data/test.json");
+  return prueba.datos;
+}
+
+async function abrirTest() {
+  await cargarDatosTest();
+  prueba.indice = 0;
+  prueba.respuestas = [];
+
+  $("lector").hidden = true;
+  $("contador").hidden = true;
+  $("miniaturas").hidden = true;
+  $("test").hidden = false;
+
+  $("test-titulo").textContent = prueba.datos.titulo;
+  $("test-subtitulo").textContent = prueba.datos.subtitulo;
+
+  if (location.hash !== "#test") history.pushState(null, "", "#test");
+  pintarPregunta();
+}
+
+function cerrarTest() {
+  $("test").hidden = true;
+  $("lector").hidden = false;
+  $("contador").hidden = false;
+  $("miniaturas").hidden = false;
+  history.pushState(null, "", formatHash({ vista: "revista", pagina: estado.pagina }));
+  ajustarMedidas();
+}
+
+function pintarPregunta() {
+  const cuerpo = $("test-cuerpo");
+  cuerpo.textContent = "";
+
+  if (prueba.indice === 0) {
+    const intro = document.createElement("p");
+    intro.className = "test__intro";
+    intro.textContent = prueba.datos.instrucciones;
+    cuerpo.append(intro);
+  }
+
+  const pregunta = prueba.datos.preguntas[prueba.indice];
+  const total = prueba.datos.preguntas.length;
+
+  const avance = document.createElement("p");
+  avance.className = "test__avance";
+  avance.setAttribute("role", "status");
+  avance.textContent = `${prueba.indice + 1} de ${total}`;
+
+  const barra = document.createElement("div");
+  barra.className = "test__barra";
+  const relleno = document.createElement("div");
+  relleno.className = "test__barra-relleno";
+  relleno.style.width = `${((prueba.indice + 1) / total) * 100}%`;
+  barra.append(relleno);
+
+  const enunciado = document.createElement("h3");
+  enunciado.className = "test__pregunta";
+  enunciado.textContent = pregunta.enunciado;
+
+  const lista = document.createElement("ul");
+  lista.className = "test__opciones";
+  for (const opcion of pregunta.opciones) {
+    const item = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "test__opcion";
+    boton.dataset.letra = opcion.letra;
+
+    const letra = document.createElement("span");
+    letra.className = "test__letra";
+    letra.textContent = opcion.letra;
+
+    const texto = document.createElement("span");
+    texto.textContent = opcion.texto;
+
+    boton.append(letra, texto);
+    boton.addEventListener("click", () => responder(opcion.letra));
+    item.append(boton);
+    lista.append(item);
+  }
+
+  cuerpo.append(avance, barra, enunciado, lista);
+
+  if (prueba.indice > 0) {
+    const atras = document.createElement("button");
+    atras.type = "button";
+    atras.className = "boton boton--secundario";
+    atras.textContent = "Pregunta anterior";
+    atras.addEventListener("click", () => {
+      prueba.indice -= 1;
+      prueba.respuestas.pop();
+      pintarPregunta();
+    });
+    cuerpo.append(atras);
+  }
+
+  cuerpo.querySelector(".test__opcion")?.focus();
+}
+
+function responder(letra) {
+  prueba.respuestas[prueba.indice] = letra;
+  if (prueba.indice + 1 < prueba.datos.preguntas.length) {
+    prueba.indice += 1;
+    pintarPregunta();
+  } else {
+    pintarResultado();
+  }
+}
+
+function pintarResultado() {
+  const cuerpo = $("test-cuerpo");
+  cuerpo.textContent = "";
+
+  const ganadoras = perfilesGanadores(puntuar(prueba.respuestas));
+  const perfiles = prueba.datos.perfiles.filter((p) =>
+    ganadoras.includes(p.letra),
+  );
+
+  if (perfiles.length > 1) {
+    const empate = document.createElement("p");
+    empate.className = "resultado__empate";
+    empate.textContent = prueba.datos.notaEmpate;
+    cuerpo.append(empate);
+  }
+
+  for (const perfil of perfiles) {
+    const caja = document.createElement("article");
+    caja.className = "resultado";
+    caja.style.background = COLORES[perfil.color] ?? COLORES.rosado;
+
+    const etiqueta = document.createElement("p");
+    etiqueta.className = "resultado__etiqueta";
+    etiqueta.textContent = `Resultado ${perfil.numero}`;
+
+    const titulo = document.createElement("h3");
+    titulo.className = "resultado__titulo";
+    titulo.textContent = perfil.titulo;
+
+    const frase = document.createElement("p");
+    frase.className = "resultado__frase";
+    frase.textContent = perfil.frase;
+
+    const descripcion = document.createElement("p");
+    descripcion.className = "resultado__descripcion";
+    descripcion.textContent = perfil.descripcion;
+
+    caja.append(etiqueta, titulo, frase, descripcion);
+    cuerpo.append(caja);
+  }
+
+  const cierre = document.createElement("p");
+  cierre.className = "resultado__cierre";
+  cierre.textContent = prueba.datos.cierre;
+
+  const acciones = document.createElement("div");
+  acciones.className = "resultado__acciones";
+
+  const repetir = document.createElement("button");
+  repetir.type = "button";
+  repetir.className = "boton boton--secundario";
+  repetir.textContent = "Repetir el test";
+  repetir.addEventListener("click", () => {
+    prueba.indice = 0;
+    prueba.respuestas = [];
+    pintarPregunta();
+  });
+  acciones.append(repetir);
+
+  cuerpo.append(cierre, acciones);
+  cuerpo.querySelector(".resultado__titulo")?.focus?.();
+}
+
+/** Boton "Hacer el test aqui", visible al llegar a las paginas del test. */
+function actualizarBotonTest() {
+  const seccion = seccionDePagina(estado.secciones, estado.pagina);
+  $("hacer-test").hidden = seccion?.id !== "test";
+}
+
 function conectarControles() {
   $("copiar-enlace").addEventListener("click", copiarEnlace);
+  $("hacer-test").addEventListener("click", abrirTest);
+  $("test-volver").addEventListener("click", cerrarTest);
   $("anterior").addEventListener("click", () => estado.libro.flipPrev());
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
 
@@ -670,6 +873,8 @@ async function iniciar() {
     ajustarMedidas();
     alCambiarPagina(inicial.pagina);
 
+    if (inicial.vista === "test") await abrirTest();
+
     // Para la verificacion manual desde la consola del navegador.
     window.__revista = {
       irA,
@@ -680,6 +885,12 @@ async function iniciar() {
       escalaZoom: () => zoom.panzoom?.getScale() ?? 1,
       abrirIndice,
       cerrarIndice,
+      abrirTest,
+      cerrarTest,
+      testAbierto: testEstaAbierto,
+      responderTest: (letras) => {
+        for (const letra of letras) responder(letra);
+      },
       indiceAbierto: indiceEstaAbierto,
       paginaActual: () => estado.pagina,
       hojaActual: () => estado.hoja,

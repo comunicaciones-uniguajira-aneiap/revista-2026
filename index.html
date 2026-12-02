@@ -113,11 +113,32 @@
         </button>
       </div>
 
+      <button class="boton boton--hacer-test" id="hacer-test" type="button" hidden>
+        Hacer el test aquí
+      </button>
+
       <p class="contador" id="contador" role="status" aria-live="polite"></p>
 
       <nav class="miniaturas" id="miniaturas" aria-label="Ir a una página">
         <ul class="miniaturas__lista" id="miniaturas-lista"></ul>
       </nav>
+
+      <section class="test" id="test" hidden aria-labelledby="test-titulo">
+        <div class="test__caja">
+          <header class="test__cabecera">
+            <h2 class="test__titulo" id="test-titulo"></h2>
+            <p class="test__subtitulo" id="test-subtitulo"></p>
+          </header>
+
+          <div class="test__cuerpo" id="test-cuerpo"></div>
+
+          <footer class="test__pie">
+            <button class="boton boton--secundario" id="test-volver" type="button">
+              Volver a la revista
+            </button>
+          </footer>
+        </div>
+      </section>
 
       <div
         class="panel"

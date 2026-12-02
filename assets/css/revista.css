@@ -67,6 +67,13 @@
   box-sizing: border-box;
 }
 
+/* El atributo `hidden` tiene que ganar siempre. Sin esto, cualquier regla de
+   clase con `display` (flex, grid, block) lo anula en silencio y el elemento
+   sigue ocupando sitio: asi se colaba el libro detras del test. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   /* El lector ocupa la ventana entera: hojear una revista que ademas se
@@ -205,10 +212,6 @@ h1 {
   text-align: center;
   background: #f4f4f4;
   border: 2px dashed #bdbdbd;
-}
-
-.hoja__aviso[hidden] {
-  display: none;
 }
 
 .hoja__aviso-texto {
@@ -389,10 +392,6 @@ h1 {
   touch-action: none;
 }
 
-.zoom[hidden] {
-  display: none;
-}
-
 .zoom__lienzo {
   width: 100%;
   height: 100%;
@@ -480,10 +479,6 @@ h1 {
   position: fixed;
   inset: 0;
   z-index: 90;
-}
-
-.panel[hidden] {
-  display: none;
 }
 
 .panel__fondo {
@@ -613,10 +608,6 @@ h1 {
   font-size: 0.9375rem;
 }
 
-.aviso-copia[hidden] {
-  display: none;
-}
-
 .campo-respaldo {
   margin-left: 8px;
   padding: 4px 8px;
@@ -631,4 +622,186 @@ h1 {
     padding: 8px 10px;
     font-size: 0.8125rem;
   }
+}
+
+/* ---- Test de personalidad ---------------------------------------------- */
+
+.test {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 0 32px;
+}
+
+.test__caja {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.test__cabecera {
+  padding-bottom: 16px;
+  border-bottom: 4px solid var(--rosado-flamenco);
+}
+
+.test__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+}
+
+.test__subtitulo {
+  margin: 8px 0 0;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.9375rem;
+}
+
+.test__cuerpo {
+  padding: 24px 0;
+}
+
+.test__avance {
+  margin: 0 0 8px;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.test__barra {
+  height: 10px;
+  margin-bottom: 24px;
+  background: #ececec;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.test__barra-relleno {
+  height: 100%;
+  background: var(--rosado-flamenco);
+  transition: width 0.3s;
+}
+
+.test__pregunta {
+  margin: 0 0 20px;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: clamp(1.25rem, 3.5vw, 1.75rem);
+  line-height: var(--interlineado-titulo);
+}
+
+.test__opciones {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.test__opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid var(--negro);
+  border-radius: 12px;
+  background: var(--blanco);
+  color: var(--negro);
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  line-height: var(--interlineado-texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.test__opcion:hover,
+.test__opcion:focus-visible {
+  background: #fdf1ef;
+  border-color: var(--rosado-flamenco);
+}
+
+.test__letra {
+  flex: 0 0 auto;
+  font-family: var(--fuente-datos);
+  font-weight: 800;
+  color: var(--rosado-flamenco);
+}
+
+.test__intro {
+  margin: 0 0 24px;
+  font-size: 1.0625rem;
+}
+
+/* ---- Resultado --------------------------------------------------------- */
+
+.resultado {
+  padding: 24px;
+  border-radius: 16px;
+  /* El fondo lo pone el color del perfil; el texto va en negro, que es lo
+     que se lee sobre toda la paleta (MIC pag. 15). */
+  color: var(--negro);
+}
+
+.resultado__etiqueta {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-weight: 800;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+.resultado__titulo {
+  margin: 4px 0 8px;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+}
+
+.resultado__frase {
+  margin: 0 0 12px;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.resultado__descripcion {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.resultado__cierre {
+  margin: 24px 0;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.resultado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.resultado__empate {
+  margin: 0 0 16px;
+  font-weight: 700;
+}
+
+.test__pie {
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.boton--hacer-test {
+  margin: 0 auto 12px;
+  display: block;
 }

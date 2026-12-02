@@ -1,0 +1,118 @@
+{
+  "titulo": "¿Qué tipo de ANEIAPo eres?",
+  "subtitulo": "Cinco personalidades, muchas formas de aportar.",
+  "intro": "En ANEIAP todos tenemos una forma diferente de aportar. Algunos siempre tienen una idea nueva, otros organizan hasta el último detalle y hay quienes aparecen justo cuando más se necesitan. Responde las siguientes preguntas y descubre qué tipo de ANEIAPo eres.",
+  "instrucciones": "No hay respuestas buenas o malas. ¡Elige con sinceridad!",
+  "cierre": "En ANEIAP cada personalidad suma. ¡Lo importante es construir en equipo!",
+  "notaEmpate": "Si hay empate, puedes tener una combinación de personalidades.",
+  "preguntas": [
+    {
+      "numero": 1,
+      "enunciado": "Cuando surge una nueva actividad…",
+      "opciones": [
+        { "letra": "A", "texto": "Propongo ideas para hacerla diferente y llamar la atención." },
+        { "letra": "B", "texto": "Pregunto por los objetivos, las fechas y quién se encargará de cada cosa." },
+        { "letra": "C", "texto": "Imagino la temática, la decoración y cómo hacerla visualmente atractiva." },
+        { "letra": "D", "texto": "Pienso qué se necesita y cómo podemos ponerla en marcha." },
+        { "letra": "E", "texto": "Pregunto cuándo será para asegurarme de no perdérmela." }
+      ]
+    },
+    {
+      "numero": 2,
+      "enunciado": "En un trabajo en equipo tú…",
+      "opciones": [
+        { "letra": "A", "texto": "Sueles aportar ideas y nuevas propuestas." },
+        { "letra": "B", "texto": "Organizas las tareas y recuerdas los pendientes." },
+        { "letra": "C", "texto": "Te encargas de darle un toque original al resultado." },
+        { "letra": "D", "texto": "Apoyas donde haga falta para que el trabajo salga adelante." },
+        { "letra": "E", "texto": "Te animas a participar y motivas al grupo para estar presente." }
+      ]
+    },
+    {
+      "numero": 3,
+      "enunciado": "Cuando algo no sale como esperabas…",
+      "opciones": [
+        { "letra": "A", "texto": "Piensas en una alternativa diferente." },
+        { "letra": "B", "texto": "Revisas el plan y reorganizas lo que haga falta." },
+        { "letra": "C", "texto": "Buscas una solución creativa para cambiar el panorama." },
+        { "letra": "D", "texto": "Actúas rápido y resuelves el imprevisto." },
+        { "letra": "E", "texto": "Mantienes el ánimo y animas a los demás a seguir." }
+      ]
+    },
+    {
+      "numero": 4,
+      "enunciado": "¿Cuál consideras que es tu mayor aporte",
+      "opciones": [
+        { "letra": "A", "texto": "Mi iniciativa para proponer y poner ideas sobre la mesa." },
+        { "letra": "B", "texto": "Mi capacidad para planear, coordinar y cumplir." },
+        { "letra": "C", "texto": "Mi creatividad y atención a los detalles." },
+        { "letra": "D", "texto": "Mi disposición para ayudar y encontrar soluciones." },
+        { "letra": "E", "texto": "Mi entusiasmo y presencia en las actividades." }
+      ]
+    },
+    {
+      "numero": 5,
+      "enunciado": "Si hay un evento próximamente…",
+      "opciones": [
+        { "letra": "A", "texto": "Se me ocurren ideas para que sea inolvidable." },
+        { "letra": "B", "texto": "Quiero conocer el cronograma y cómo va la organización." },
+        { "letra": "C", "texto": "Pienso en la imagen, la temática y los detalles del evento." },
+        { "letra": "D", "texto": "Estoy pendiente por si se necesita una mano extra." },
+        { "letra": "E", "texto": "¡Ya estoy preguntando la hora y confirmando mi asistencia!" }
+      ]
+    },
+    {
+      "numero": 6,
+      "enunciado": "Tus compañeros suelen decir que tú…",
+      "opciones": [
+        { "letra": "A", "texto": "Siempre tienes una propuesta nueva." },
+        { "letra": "B", "texto": "Eres quien pone orden cuando hay muchas cosas por hacer." },
+        { "letra": "C", "texto": "Tienes ideas originales y haces que todo se vea mejor." },
+        { "letra": "D", "texto": "Siempre encuentras la manera de solucionar las cosas." },
+        { "letra": "E", "texto": "No te pierdes una actividad de ANEIAP." }
+      ]
+    }
+  ],
+  "perfiles": [
+    {
+      "letra": "A",
+      "numero": "01",
+      "titulo": "El que siempre propone",
+      "frase": "«¿Y si hacemos algo diferente?»",
+      "descripcion": "Eres el motor de las ideas. Siempre estás pensando en nuevas actividades, iniciativas y formas de hacer que ANEIAP siga creciendo. Tus propuestas mueven al equipo y abren nuevas posibilidades.",
+      "color": "amarillo"
+    },
+    {
+      "letra": "B",
+      "numero": "02",
+      "titulo": "El organizador",
+      "frase": "«¿Ya tenemos cronograma?»",
+      "descripcion": "Te gusta que todo tenga orden y que cada detalle esté bajo control. Eres quien convierte el caos en un plan, distribuye tareas y está pendiente de que las cosas se cumplan.",
+      "color": "azulMar"
+    },
+    {
+      "letra": "C",
+      "numero": "03",
+      "titulo": "El creativo",
+      "frase": "«Tengo una idea para esto»",
+      "descripcion": "Tienes una mirada diferente y encuentras maneras originales de comunicar y hacer realidad las ideas. Pones color, identidad y magia en cada proyecto.",
+      "color": "rosado"
+    },
+    {
+      "letra": "D",
+      "numero": "04",
+      "titulo": "El que resuelve todo",
+      "frase": "«Tranquilos, yo me encargo»",
+      "descripcion": "Cuando aparece un imprevisto, eres de los primeros en actuar. Buscas soluciones, apoyas donde haga falta y demuestras que siempre hay una manera de sacar las cosas adelante.",
+      "color": "verdePrimavera"
+    },
+    {
+      "letra": "E",
+      "numero": "05",
+      "titulo": "El que nunca se pierde un evento",
+      "frase": "«¿Y esa actividad cuándo es?»",
+      "descripcion": "Tu energía se nota en cada encuentro. Te encanta participar, compartir y vivir las experiencias de ANEIAP. Si hay una actividad, seguramente ya estás preguntando cómo asistir.",
+      "color": "verdeEsperanza"
+    }
+  ]
+}
