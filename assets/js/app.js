@@ -224,6 +224,147 @@ function ajustarMedidas() {
   marcarMiniatura(paginaAntes);
 }
 
+// ---- Zoom a pantalla completa -------------------------------------------
+//
+// La vista normal usa la imagen `sm`, que basta para hojear. Para leer de
+// verdad en un celular hace falta la `lg`, y solo se baja al abrir el zoom.
+
+const ZOOM_ACERCADO = 2;
+
+const zoom = {
+  panzoom: null,
+  pagina: null,
+  abridor: null,
+};
+
+function zoomEstaAbierto() {
+  return !$("zoom").hidden;
+}
+
+function actualizarZoomContador() {
+  $("zoom-contador").textContent = `${zoom.pagina} / ${estado.total}`;
+}
+
+function mostrarPaginaEnZoom(pagina) {
+  zoom.pagina = Math.min(Math.max(pagina, 1), estado.total);
+  const img = $("zoom-img");
+  img.alt = textoAlternativo(zoom.pagina);
+  img.src = rutaPagina("lg", zoom.pagina);
+  zoom.panzoom?.reset({ animate: false });
+  actualizarZoomContador();
+}
+
+function abrirZoom(pagina) {
+  const capa = $("zoom");
+  zoom.abridor = document.activeElement;
+  capa.hidden = false;
+
+  if (!zoom.panzoom) {
+    zoom.panzoom = window.Panzoom($("zoom-img"), {
+      maxScale: 5,
+      minScale: 1,
+      startScale: 1,
+      // Sin `contain`: la pagina es A4 y la pantalla es mas ancha, asi que
+      // "outside" exigiria una escala minima de ~2,7 (nunca se veria la
+      // pagina entera) e "inside" impediria acercarse. En su lugar se
+      // desactiva el arrastre mientras la pagina esta ajustada, que es lo
+      // unico que `contain` aportaba aqui.
+      disablePan: true,
+      cursor: "grab",
+    });
+
+    $("zoom-img").addEventListener("panzoomchange", (evento) => {
+      const acercada = evento.detail.scale > 1.05;
+      zoom.panzoom.setOptions({ disablePan: !acercada });
+      $("zoom-img").style.cursor = acercada ? "grab" : "zoom-in";
+    });
+  }
+
+  mostrarPaginaEnZoom(pagina);
+  $("zoom-cerrar").focus();
+
+  const ayuda = document.querySelector(".zoom__ayuda");
+  ayuda?.classList.remove("zoom__ayuda--oculta");
+  setTimeout(() => ayuda?.classList.add("zoom__ayuda--oculta"), 3000);
+}
+
+function cerrarZoom() {
+  $("zoom").hidden = true;
+  $("zoom-img").removeAttribute("src");
+  zoom.abridor?.focus?.();
+}
+
+function conectarZoom() {
+  const capa = $("zoom");
+  const img = $("zoom-img");
+
+  $("libro").addEventListener("click", (evento) => {
+    const hoja = evento.target.closest(".hoja");
+    if (!hoja) return;
+    if (evento.target.closest(".boton--reintentar")) return;
+    abrirZoom(Number(hoja.dataset.pagina));
+  });
+
+  $("zoom-cerrar").addEventListener("click", cerrarZoom);
+  $("zoom-anterior").addEventListener("click", () =>
+    mostrarPaginaEnZoom(zoom.pagina - 1),
+  );
+  $("zoom-siguiente").addEventListener("click", () =>
+    mostrarPaginaEnZoom(zoom.pagina + 1),
+  );
+
+  // Doble toque / doble clic: alterna ajustada y acercada.
+  img.addEventListener("dblclick", (evento) => {
+    evento.preventDefault();
+    const escala = zoom.panzoom.getScale();
+    if (escala > 1.05) zoom.panzoom.reset();
+    else zoom.panzoom.zoom(ZOOM_ACERCADO, { animate: true });
+  });
+
+  // Pellizco con dos dedos.
+  capa.addEventListener("wheel", (evento) => {
+    if (!evento.ctrlKey) return;
+    zoom.panzoom.zoomWithWheel(evento);
+  });
+
+  // Con la imagen ajustada, el gesto horizontal pasa de pagina; con la imagen
+  // acercada, panzoom se queda el gesto para arrastrar.
+  let inicioX = null;
+  let inicioY = null;
+  capa.addEventListener(
+    "touchstart",
+    (evento) => {
+      if (evento.touches.length !== 1) return;
+      inicioX = evento.touches[0].clientX;
+      inicioY = evento.touches[0].clientY;
+    },
+    { passive: true },
+  );
+  capa.addEventListener(
+    "touchend",
+    (evento) => {
+      if (inicioX === null) return;
+      const finX = evento.changedTouches[0].clientX;
+      const finY = evento.changedTouches[0].clientY;
+      const dx = finX - inicioX;
+      const dy = finY - inicioY;
+      inicioX = null;
+      inicioY = null;
+
+      const ajustada = zoom.panzoom.getScale() <= 1.05;
+      if (!ajustada) return;
+
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        mostrarPaginaEnZoom(zoom.pagina + (dx < 0 ? 1 : -1));
+      } else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
+        // Gesto hacia abajo: cerrar.
+        cerrarZoom();
+      }
+    },
+    { passive: true },
+  );
+}
+
 function conectarControles() {
   $("anterior").addEventListener("click", () => estado.libro.flipPrev());
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
@@ -232,6 +373,14 @@ function conectarControles() {
     // El objetivo puede ser el propio document, que no tiene matches().
     const destino = evento.target;
     if (destino instanceof Element && destino.closest("input, textarea")) return;
+
+    if (zoomEstaAbierto()) {
+      if (evento.key === "Escape") cerrarZoom();
+      if (evento.key === "ArrowLeft") mostrarPaginaEnZoom(zoom.pagina - 1);
+      if (evento.key === "ArrowRight") mostrarPaginaEnZoom(zoom.pagina + 1);
+      return;
+    }
+
     if (evento.key === "ArrowLeft") estado.libro.flipPrev();
     if (evento.key === "ArrowRight") estado.libro.flipNext();
   });
@@ -309,6 +458,7 @@ async function iniciar() {
     estado.libro = montarLibro();
     construirMiniaturas();
     conectarControles();
+    conectarZoom();
 
     // La pagina inicial se fija ANTES de medir: ajustarMedidas() la conserva.
     const inicial = parseHash(location.hash, estado.total, secciones);
@@ -322,6 +472,11 @@ async function iniciar() {
     // Para la verificacion manual desde la consola del navegador.
     window.__revista = {
       irA,
+      abrirZoom,
+      cerrarZoom,
+      zoomAbierto: zoomEstaAbierto,
+      paginaEnZoom: () => zoom.pagina,
+      escalaZoom: () => zoom.panzoom?.getScale() ?? 1,
       paginaActual: () => estado.pagina,
       total: () => estado.total,
       orientacion: () => estado.libro.getOrientation(),

@@ -68,6 +68,45 @@
         <ul class="miniaturas__lista" id="miniaturas-lista"></ul>
       </nav>
 
+      <div
+        class="zoom"
+        id="zoom"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Página ampliada"
+        hidden
+      >
+        <div class="zoom__lienzo" id="zoom-lienzo">
+          <img class="zoom__img" id="zoom-img" alt="" draggable="false" />
+        </div>
+
+        <div class="zoom__controles">
+          <button
+            class="paso paso--zoom"
+            id="zoom-anterior"
+            type="button"
+            aria-label="Página anterior"
+          >
+            <span aria-hidden="true">◀</span>
+          </button>
+          <p class="zoom__contador" id="zoom-contador" role="status" aria-live="polite"></p>
+          <button
+            class="paso paso--zoom"
+            id="zoom-siguiente"
+            type="button"
+            aria-label="Página siguiente"
+          >
+            <span aria-hidden="true">▶</span>
+          </button>
+        </div>
+
+        <button class="zoom__cerrar" id="zoom-cerrar" type="button" aria-label="Cerrar">
+          <span aria-hidden="true">✕</span>
+        </button>
+
+        <p class="zoom__ayuda">Pellizca o toca dos veces para acercar</p>
+      </div>
+
       <p class="fallo-total" id="fallo-total" hidden>
         No se pudo abrir la revista.
         <a href="Revista-Tejidos-2026.pdf" download>Descárgala en PDF</a>.
@@ -82,6 +121,7 @@
     </footer>
 
     <script src="assets/js/vendor/page-flip.browser.js"></script>
+    <script src="assets/js/vendor/panzoom.min.js"></script>
     <script type="module" src="assets/js/app.js"></script>
   </body>
 </html>
