@@ -473,3 +473,116 @@ h1 {
 .hoja__img {
   cursor: zoom-in;
 }
+
+/* ---- Panel del indice -------------------------------------------------- */
+
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel__fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.panel__caja {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: min(380px, 88vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--blanco);
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.25);
+}
+
+.panel__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 4px solid var(--rosado-flamenco);
+}
+
+.panel__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+}
+
+.panel__cerrar {
+  position: static;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--negro);
+}
+
+.panel__lista {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+}
+
+.panel__enlace {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  color: var(--negro);
+}
+
+.panel__enlace:hover,
+.panel__enlace:focus-visible {
+  background: #f2f2f2;
+}
+
+.panel__enlace--activa {
+  border-left: 6px solid var(--rosado-flamenco);
+  padding-left: 10px;
+  font-weight: 700;
+}
+
+.panel__paginas {
+  flex: 0 0 auto;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--negro);
+}
+
+.boton--barra {
+  padding: 8px 14px;
+  font-size: 0.875rem;
+}
+
+/* Aviso cuando data/secciones.json no cuadra: el indice se degrada en vez de
+   ofrecer saltos a rangos rotos (Review Focus 2). */
+.panel__aviso {
+  margin: 0;
+  padding: 12px 16px;
+  background: #fff3f2;
+  border-bottom: 2px solid var(--rosado-flamenco);
+  font-size: 0.875rem;
+}

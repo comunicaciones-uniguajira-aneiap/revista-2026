@@ -27,7 +27,15 @@
       <p class="barra__titulo">Tejidos <span>2026</span></p>
 
       <div class="barra__acciones">
-        <!-- Indice y descarga del PDF llegan en sus propias tareas. -->
+        <button
+          class="boton boton--barra"
+          id="abrir-indice"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+        >
+          <span aria-hidden="true">☰</span> Índice
+        </button>
       </div>
     </header>
 
@@ -67,6 +75,31 @@
       <nav class="miniaturas" id="miniaturas" aria-label="Ir a una página">
         <ul class="miniaturas__lista" id="miniaturas-lista"></ul>
       </nav>
+
+      <div
+        class="panel"
+        id="indice"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="indice-titulo"
+        hidden
+      >
+        <div class="panel__fondo" id="indice-fondo"></div>
+        <div class="panel__caja">
+          <div class="panel__cabecera">
+            <h2 class="panel__titulo" id="indice-titulo">Contenido</h2>
+            <button
+              class="zoom__cerrar panel__cerrar"
+              id="indice-cerrar"
+              type="button"
+              aria-label="Cerrar el índice"
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+          <ul class="panel__lista" id="indice-lista"></ul>
+        </div>
+      </div>
 
       <div
         class="zoom"

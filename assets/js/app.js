@@ -27,7 +27,14 @@ const estado = {
   total: 0,
   secciones: [],
   libro: null,
+  // La pagina en la que esta el lector: la que manda para el hash, el indice
+  // y las miniaturas.
   pagina: 1,
+  // Hoja izquierda del pliego que muestra StPageFlip. En doble pagina, pedir
+  // la 15 abre el pliego 14-15: la 15 se ve, pero la hoja izquierda es la 14.
+  hoja: 1,
+  // Ultima pagina pedida de forma explicita (enlace, indice, miniatura).
+  solicitada: 1,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -105,19 +112,22 @@ function precargar(pagina) {
   }
 }
 
-function actualizarContador() {
-  const contador = $("contador");
+/** Las paginas que el lector tiene delante ahora mismo. */
+function paginasVisibles(hojaIzquierda = estado.hoja) {
   const enDoble = estado.libro?.getOrientation() === "landscape";
-  const actual = estado.pagina;
-
-  if (!enDoble || actual === 1 || actual === estado.total) {
-    contador.textContent = `${actual} / ${estado.total}`;
-    return;
+  if (!enDoble) return [hojaIzquierda];
+  if (hojaIzquierda === 1 || hojaIzquierda === estado.total) {
+    return [hojaIzquierda];
   }
-  // En doble pagina StPageFlip muestra la par a la izquierda y la impar a la
-  // derecha; el indice que reporta es el de la hoja izquierda.
-  const derecha = Math.min(actual + 1, estado.total);
-  contador.textContent = `${actual} – ${derecha} / ${estado.total}`;
+  return [hojaIzquierda, Math.min(hojaIzquierda + 1, estado.total)];
+}
+
+function actualizarContador() {
+  const visibles = paginasVisibles();
+  $("contador").textContent =
+    visibles.length === 1
+      ? `${visibles[0]} / ${estado.total}`
+      : `${visibles[0]} – ${visibles[1]} / ${estado.total}`;
 }
 
 function marcarMiniatura(pagina) {
@@ -128,12 +138,19 @@ function marcarMiniatura(pagina) {
   }
 }
 
-function alCambiarPagina(pagina) {
-  estado.pagina = pagina;
+function alCambiarPagina(hojaIzquierda) {
+  estado.hoja = hojaIzquierda;
+  // Si la pagina que se pidio esta en el pliego, es esa la que cuenta: pedir
+  // la 15 no debe dejar el enlace y el indice en la 14.
+  const visibles = paginasVisibles(hojaIzquierda);
+  estado.pagina = visibles.includes(estado.solicitada)
+    ? estado.solicitada
+    : hojaIzquierda;
   actualizarContador();
-  marcarMiniatura(pagina);
-  precargar(pagina);
-  const hash = formatHash({ vista: "revista", pagina });
+  marcarMiniatura(estado.pagina);
+  marcarSeccionActiva();
+  precargar(estado.pagina);
+  const hash = formatHash({ vista: "revista", pagina: estado.pagina });
   if (location.hash !== hash) {
     history.replaceState(null, "", hash);
   }
@@ -141,6 +158,7 @@ function alCambiarPagina(pagina) {
 
 function irA(pagina) {
   const destino = Math.min(Math.max(pagina, 1), estado.total);
+  estado.solicitada = destino;
   estado.libro.flip(destino - 1);
 }
 
@@ -203,6 +221,7 @@ function ajustarMedidas() {
   // devolver al lector donde estaba. Sin esto, girar el telefono o abrir un
   // enlace #p=12 te deja en la portada.
   const paginaAntes = estado.pagina;
+  const hojaAntes = estado.hoja;
 
   libro.style.width = `${Math.floor(ancho)}px`;
   estado.libro.update();
@@ -216,10 +235,11 @@ function ajustarMedidas() {
     estado.libro.update();
   }
 
-  if (estado.libro.getCurrentPageIndex() !== paginaAntes - 1) {
+  if (estado.libro.getCurrentPageIndex() !== hojaAntes - 1) {
     estado.libro.turnToPage(paginaAntes - 1);
   }
   estado.pagina = paginaAntes;
+  estado.hoja = estado.libro.getCurrentPageIndex() + 1;
   actualizarContador();
   marcarMiniatura(paginaAntes);
 }
@@ -365,6 +385,147 @@ function conectarZoom() {
   );
 }
 
+// ---- Indice de secciones -------------------------------------------------
+
+const indice = {
+  abridor: null,
+  degradado: false,
+};
+
+function indiceEstaAbierto() {
+  return !$("indice").hidden;
+}
+
+function elementosEnfocables(raiz) {
+  return [
+    ...raiz.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    ),
+  ].filter((el) => !el.hidden && el.offsetParent !== null);
+}
+
+function abrirIndice() {
+  indice.abridor = document.activeElement;
+  $("indice").hidden = false;
+  $("abrir-indice").setAttribute("aria-expanded", "true");
+  marcarSeccionActiva();
+  elementosEnfocables($("indice"))[0]?.focus();
+}
+
+function cerrarIndice() {
+  $("indice").hidden = true;
+  $("abrir-indice").setAttribute("aria-expanded", "false");
+  indice.abridor?.focus?.();
+}
+
+function marcarSeccionActiva() {
+  const actual = seccionDePagina(estado.secciones, estado.pagina);
+  for (const boton of document.querySelectorAll(".panel__enlace")) {
+    const activa = boton.dataset.seccion === actual?.id;
+    boton.classList.toggle("panel__enlace--activa", activa);
+    boton.setAttribute("aria-current", activa ? "true" : "false");
+  }
+}
+
+/**
+ * Salta a una pagina desde el indice: deja marca en el historial para que
+ * "atras" devuelva al punto de salto, no una pagina atras.
+ */
+function saltarA(pagina, hash) {
+  history.pushState(null, "", hash);
+  irA(pagina);
+  cerrarIndice();
+}
+
+function construirIndice(errores) {
+  const lista = $("indice-lista");
+  lista.textContent = "";
+
+  if (errores.length > 0) {
+    // Los rangos no son de fiar: se ofrece una lista de paginas en vez de
+    // saltos que podrian no llevar a ninguna parte.
+    indice.degradado = true;
+    const aviso = document.createElement("p");
+    aviso.className = "panel__aviso";
+    aviso.textContent =
+      "El índice de secciones no cuadra con la revista, así que aquí van las páginas una a una.";
+    lista.before(aviso);
+
+    for (let pagina = 1; pagina <= estado.total; pagina += 1) {
+      lista.append(
+        itemIndice(`Página ${pagina}`, String(pagina), null, pagina, `#p=${pagina}`),
+      );
+    }
+    return;
+  }
+
+  for (const seccion of estado.secciones) {
+    const paginas =
+      seccion.desde === seccion.hasta
+        ? `${seccion.desde}`
+        : `${seccion.desde}–${seccion.hasta}`;
+    lista.append(
+      itemIndice(
+        seccion.titulo,
+        paginas,
+        seccion.id,
+        seccion.desde,
+        `#s=${seccion.id}`,
+      ),
+    );
+  }
+}
+
+function itemIndice(titulo, paginas, id, pagina, hash) {
+  const item = document.createElement("li");
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "panel__enlace";
+  if (id) boton.dataset.seccion = id;
+
+  const nombre = document.createElement("span");
+  nombre.textContent = titulo;
+
+  const rango = document.createElement("span");
+  rango.className = "panel__paginas";
+  rango.textContent = paginas;
+
+  boton.append(nombre, rango);
+  boton.addEventListener("click", () => saltarA(pagina, hash));
+  item.append(boton);
+  return item;
+}
+
+function conectarIndice() {
+  $("abrir-indice").addEventListener("click", abrirIndice);
+  $("indice-cerrar").addEventListener("click", cerrarIndice);
+  $("indice-fondo").addEventListener("click", cerrarIndice);
+
+  // Foco atrapado mientras el panel esta abierto.
+  $("indice").addEventListener("keydown", (evento) => {
+    if (evento.key !== "Tab") return;
+    const enfocables = elementosEnfocables($("indice"));
+    if (enfocables.length === 0) return;
+    const primero = enfocables[0];
+    const ultimo = enfocables[enfocables.length - 1];
+    if (evento.shiftKey && document.activeElement === primero) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  });
+}
+
+/** El hash manda: al cargar y cada vez que cambia (boton atras incluido). */
+function atenderHash() {
+  const destino = parseHash(location.hash, estado.total, estado.secciones);
+  if (destino.pagina !== estado.pagina) {
+    irA(destino.pagina);
+  }
+}
+
 function conectarControles() {
   $("anterior").addEventListener("click", () => estado.libro.flipPrev());
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
@@ -373,6 +534,11 @@ function conectarControles() {
     // El objetivo puede ser el propio document, que no tiene matches().
     const destino = evento.target;
     if (destino instanceof Element && destino.closest("input, textarea")) return;
+
+    if (indiceEstaAbierto()) {
+      if (evento.key === "Escape") cerrarIndice();
+      return;
+    }
 
     if (zoomEstaAbierto()) {
       if (evento.key === "Escape") cerrarZoom();
@@ -432,6 +598,11 @@ function montarLibro() {
   libro.loadFromHTML(hojas);
 
   libro.on("flip", (evento) => alCambiarPagina(evento.data + 1));
+  for (const control of ["anterior", "siguiente"]) {
+    $(control).addEventListener("click", () => {
+      estado.solicitada = null;
+    });
+  }
   libro.on("changeOrientation", ajustarMedidas);
 
   return libro;
@@ -459,10 +630,15 @@ async function iniciar() {
     construirMiniaturas();
     conectarControles();
     conectarZoom();
+    construirIndice(errores);
+    conectarIndice();
+    window.addEventListener("hashchange", atenderHash);
 
     // La pagina inicial se fija ANTES de medir: ajustarMedidas() la conserva.
     const inicial = parseHash(location.hash, estado.total, secciones);
     estado.pagina = inicial.pagina;
+    estado.hoja = inicial.pagina;
+    estado.solicitada = inicial.pagina;
     if (inicial.pagina !== 1) {
       estado.libro.turnToPage(inicial.pagina - 1);
     }
@@ -477,7 +653,12 @@ async function iniciar() {
       zoomAbierto: zoomEstaAbierto,
       paginaEnZoom: () => zoom.pagina,
       escalaZoom: () => zoom.panzoom?.getScale() ?? 1,
+      abrirIndice,
+      cerrarIndice,
+      indiceAbierto: indiceEstaAbierto,
       paginaActual: () => estado.pagina,
+      hojaActual: () => estado.hoja,
+      visibles: () => paginasVisibles(),
       total: () => estado.total,
       orientacion: () => estado.libro.getOrientation(),
     };
