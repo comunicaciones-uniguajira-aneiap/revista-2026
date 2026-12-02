@@ -125,6 +125,13 @@
         <div class="cargando__barra"><div class="cargando__pulso"></div></div>
       </div>
 
+      <div class="acciones-pagina" id="acciones-pagina" hidden>
+        <button class="boton boton--hacer-test" id="hacer-test" type="button" hidden>
+          Hacer el test aquí
+        </button>
+        <div class="acciones-pagina__enlaces" id="enlaces-pagina"></div>
+      </div>
+
       <div class="lector" id="lector" hidden>
         <button
           class="paso paso--atras"
@@ -146,10 +153,6 @@
           <span aria-hidden="true">▶</span>
         </button>
       </div>
-
-      <button class="boton boton--hacer-test" id="hacer-test" type="button" hidden>
-        Hacer el test aquí
-      </button>
 
       <p class="contador" id="contador" role="status" aria-live="polite"></p>
 
@@ -230,24 +233,33 @@
           </div>
         </div>
 
-        <div class="zoom__controles">
-          <button
-            class="paso paso--zoom"
-            id="zoom-anterior"
-            type="button"
-            aria-label="Página anterior"
-          >
-            <span aria-hidden="true">◀</span>
-          </button>
-          <p class="zoom__contador" id="zoom-contador" role="status" aria-live="polite"></p>
-          <button
-            class="paso paso--zoom"
-            id="zoom-siguiente"
-            type="button"
-            aria-label="Página siguiente"
-          >
-            <span aria-hidden="true">▶</span>
-          </button>
+        <div class="zoom__barra-inferior">
+          <div class="zoom__acciones" id="zoom-acciones" hidden>
+            <button class="boton" id="zoom-hacer-test" type="button" hidden>
+              Hacer el test aquí
+            </button>
+            <div class="zoom__enlaces" id="zoom-enlaces"></div>
+          </div>
+
+          <div class="zoom__controles">
+            <button
+              class="paso paso--zoom"
+              id="zoom-anterior"
+              type="button"
+              aria-label="Página anterior"
+            >
+              <span aria-hidden="true">◀</span>
+            </button>
+            <p class="zoom__contador" id="zoom-contador" role="status" aria-live="polite"></p>
+            <button
+              class="paso paso--zoom"
+              id="zoom-siguiente"
+              type="button"
+              aria-label="Página siguiente"
+            >
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
         </div>
 
         <button class="zoom__cerrar" id="zoom-cerrar" type="button" aria-label="Cerrar">

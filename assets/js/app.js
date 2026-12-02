@@ -1,13 +1,13 @@
 // Arranque del sitio de la Revista Capitular "Tejidos" 2026.
 // Aqui vive todo lo que toca el DOM; la logica pura esta en los otros modulos.
 
-import { RUTA_IMG } from "./config.js";
+import { RUTA_IMG, COLORES } from "./config.js";
 import { parseHash, formatHash } from "./routing.js";
 import { seccionDePagina, validarSecciones } from "./secciones.js";
+import { enlaceDePagina, enlacesVisibles } from "./enlaces.js";
 import { planPrecarga } from "./precarga.js";
 import { puntuar, perfilesGanadores } from "./quiz.js";
 import { dibujarTarjeta, compartirTarjeta } from "./tarjeta.js";
-import { COLORES } from "./config.js";
 
 // A4 vertical: la proporcion de la revista. StPageFlip necesita una medida
 // base y escala desde ahi.
@@ -112,6 +112,36 @@ function crearHoja(pagina) {
   });
 
   hoja.append(img, aviso);
+
+  const enlace = enlaceDePagina(pagina);
+  if (enlace) {
+    const acceso = document.createElement("a");
+    acceso.className = "hoja__enlace";
+    acceso.href = enlace.url;
+    acceso.target = "_blank";
+    acceso.rel = "noopener noreferrer";
+    acceso.setAttribute("aria-label", enlace.ariaLabel);
+    acceso.title = enlace.rotulo;
+    acceso.style.left = `${enlace.zona.izquierda}%`;
+    acceso.style.top = `${enlace.zona.arriba}%`;
+    acceso.style.width = `${enlace.zona.ancho}%`;
+    acceso.style.height = `${enlace.zona.alto}%`;
+
+    const etiqueta = document.createElement("span");
+    etiqueta.className = "hoja__enlace-etiqueta";
+    etiqueta.textContent = `${enlace.rotuloCorto} ↗`;
+    acceso.append(etiqueta);
+
+    // Evita que StPageFlip intercepte el toque o clic para voltear la pagina.
+    for (const tipo of ["mousedown", "touchstart", "pointerdown"]) {
+      acceso.addEventListener(tipo, (evento) => evento.stopPropagation(), {
+        passive: true,
+      });
+    }
+
+    hoja.append(acceso);
+  }
+
   return hoja;
 }
 
@@ -159,7 +189,7 @@ function alCambiarPagina(hojaIzquierda) {
   actualizarContador();
   marcarMiniatura(estado.pagina);
   marcarSeccionActiva();
-  actualizarBotonTest();
+  actualizarAccionesPagina();
   precargar(estado.pagina);
   const hash = formatHash({ vista: "revista", pagina: estado.pagina });
   if (location.hash !== hash) {
@@ -276,6 +306,7 @@ function medir(lector, libro) {
   estado.hoja = estado.libro.getCurrentPageIndex() + 1;
   actualizarContador();
   marcarMiniatura(paginaAntes);
+  actualizarAccionesPagina();
 }
 
 // ---- Zoom a pantalla completa -------------------------------------------
@@ -310,6 +341,7 @@ function mostrarPaginaEnZoom(pagina, { cortarCache = false } = {}) {
   img.src = cortarCache ? `${ruta}?reintento=${Date.now()}` : ruta;
   zoom.panzoom?.reset({ animate: false });
   actualizarZoomContador();
+  actualizarAccionesZoom();
 }
 
 function abrirZoom(pagina) {
@@ -346,14 +378,14 @@ function abrirZoom(pagina) {
   setTimeout(() => ayuda?.classList.add("zoom__ayuda--oculta"), 3000);
 }
 
-function cerrarZoom() {
+function cerrarZoom({ saltarAlLibro = true } = {}) {
   const ultima = zoom.pagina;
   $("zoom").hidden = true;
   $("zoom-img").removeAttribute("src");
   zoom.abridor?.focus?.();
   // En celular el zoom ES el modo de lectura: si alguien avanza de la 10 a la
   // 35 ahi dentro, la revista tiene que quedarse donde el lector se quedo.
-  if (ultima && ultima !== estado.pagina) irA(ultima);
+  if (saltarAlLibro && ultima && ultima !== estado.pagina) irA(ultima);
 }
 
 function conectarZoom() {
@@ -363,11 +395,20 @@ function conectarZoom() {
   $("libro").addEventListener("click", (evento) => {
     const hoja = evento.target.closest(".hoja");
     if (!hoja) return;
-    if (evento.target.closest(".boton--reintentar")) return;
+    if (evento.target.closest(".boton--reintentar, .hoja__enlace")) return;
     abrirZoom(Number(hoja.dataset.pagina));
   });
 
-  $("zoom-cerrar").addEventListener("click", cerrarZoom);
+  $("zoom-cerrar").addEventListener("click", () => cerrarZoom());
+  $("zoom-hacer-test").addEventListener("click", () => {
+    const paginaActual = zoom.pagina;
+    cerrarZoom({ saltarAlLibro: false });
+    if (paginaActual) estado.pagina = paginaActual;
+    abrirTest().catch((error) => {
+      console.error("No se pudo abrir el test:", error);
+      avisar("No se pudo abrir el test. Inténtalo de nuevo.");
+    });
+  });
 
   // La imagen `lg` pesa 3-4 veces mas que la de hojeo: es la que mas puede
   // tardar o fallar, y sin aviso el zoom se ve como un rectangulo negro mudo.
@@ -654,6 +695,7 @@ async function abrirTest() {
   $("contador").hidden = true;
   $("miniaturas").hidden = true;
   // Si se queda visible encima del test, tocarlo reinicia las respuestas.
+  $("acciones-pagina").hidden = true;
   $("hacer-test").hidden = true;
   $("test").hidden = false;
 
@@ -682,7 +724,7 @@ function cerrarTest({ desdeHash = false } = {}) {
       formatHash({ vista: "revista", pagina: estado.pagina }),
     );
   }
-  actualizarBotonTest();
+  actualizarAccionesPagina();
   ajustarMedidas();
 }
 
@@ -894,14 +936,83 @@ function pintarResultado() {
   cuerpo.querySelector(".resultado__titulo")?.focus?.();
 }
 
-/** Boton "Hacer el test aqui", visible al llegar a las paginas del test. */
-function actualizarBotonTest() {
+function crearBotonEnlace(enlace) {
+  const boton = document.createElement("a");
+  boton.className = "boton boton--secundario";
+  boton.href = enlace.url;
+  boton.target = "_blank";
+  boton.rel = "noopener noreferrer";
+  boton.setAttribute("aria-label", enlace.ariaLabel);
+  boton.textContent = enlace.rotulo;
+
+  const flecha = document.createElement("span");
+  flecha.setAttribute("aria-hidden", "true");
+  flecha.textContent = "↗";
+  boton.append(flecha);
+  return boton;
+}
+
+let claveEnlacesActivos = "";
+
+/** Barra de acciones sobre el lector: boton del test y enlaces de pagina. */
+function actualizarAccionesPagina() {
+  const barra = $("acciones-pagina");
+  const botonTest = $("hacer-test");
+  const contenedorEnlaces = $("enlaces-pagina");
+  if (!barra || !botonTest || !contenedorEnlaces) return;
+
+  const estabaOculta = barra.hidden;
+
   if (testEstaAbierto()) {
-    $("hacer-test").hidden = true;
+    barra.hidden = true;
+    botonTest.hidden = true;
+    if (claveEnlacesActivos !== "") {
+      contenedorEnlaces.textContent = "";
+      claveEnlacesActivos = "";
+    }
     return;
   }
-  const seccion = seccionDePagina(estado.secciones, estado.pagina);
-  $("hacer-test").hidden = seccion?.id !== "test";
+
+  const visibles = paginasVisibles();
+  const mostrarTest = visibles.some(
+    (p) => seccionDePagina(estado.secciones, p)?.id === "test",
+  );
+  const enlaces = enlacesVisibles(visibles);
+  const clave = enlaces.map((e) => e.id).join(",");
+
+  if (clave !== claveEnlacesActivos) {
+    contenedorEnlaces.textContent = "";
+    for (const enlace of enlaces) {
+      contenedorEnlaces.append(crearBotonEnlace(enlace));
+    }
+    claveEnlacesActivos = clave;
+  }
+
+  botonTest.hidden = !mostrarTest;
+  barra.hidden = !mostrarTest && enlaces.length === 0;
+
+  if (estabaOculta !== barra.hidden) {
+    pedirMedida();
+  }
+}
+
+/** Acciones contextuales dentro de la vista ampliada (zoom). */
+function actualizarAccionesZoom() {
+  const barra = $("zoom-acciones");
+  const botonTest = $("zoom-hacer-test");
+  const contenedorEnlaces = $("zoom-enlaces");
+  if (!barra || !botonTest || !contenedorEnlaces) return;
+
+  const mostrarTest =
+    seccionDePagina(estado.secciones, zoom.pagina)?.id === "test";
+  const enlace = enlaceDePagina(zoom.pagina);
+
+  botonTest.hidden = !mostrarTest;
+  contenedorEnlaces.textContent = "";
+  if (enlace) {
+    contenedorEnlaces.append(crearBotonEnlace(enlace));
+  }
+  barra.hidden = !mostrarTest && !enlace;
 }
 
 function conectarControles() {
@@ -960,6 +1071,21 @@ function conectarControles() {
 
   window.addEventListener("resize", pedirMedida);
   window.addEventListener("orientationchange", pedirMedida);
+
+  if (typeof ResizeObserver !== "undefined") {
+    let ultimoAncho = 0;
+    let ultimoAlto = 0;
+    const observador = new ResizeObserver((entradas) => {
+      const { width, height } = entradas[0].contentRect;
+      if (Math.abs(width - ultimoAncho) < 2 && Math.abs(height - ultimoAlto) < 2) {
+        return;
+      }
+      ultimoAncho = width;
+      ultimoAlto = height;
+      pedirMedida();
+    });
+    observador.observe($("lector"));
+  }
 }
 
 function montarLibro() {
@@ -1044,7 +1170,7 @@ async function iniciar() {
       estado.libro.turnToPage(inicial.pagina - 1);
     }
     ajustarMedidas();
-    alCambiarPagina(inicial.pagina);
+    alCambiarPagina(estado.hoja);
 
     if (inicial.vista === "test") await abrirTest();
 
