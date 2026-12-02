@@ -255,6 +255,10 @@ h1 {
   flex: 0 0 auto;
 }
 
+.libro.stf__parent {
+  touch-action: pinch-zoom;
+}
+
 /* En doble página StPageFlip coloca la portada en la mitad derecha. */
 .libro--portada {
   translate: -25% 0;
@@ -264,6 +268,7 @@ h1 {
   position: relative;
   background: var(--blanco);
   overflow: hidden;
+  user-select: none;
 }
 
 .hoja__img {
@@ -677,6 +682,11 @@ h1 {
 /* Al abrir el zoom la pagina es pulsable: se indica con el cursor. */
 .hoja__img {
   cursor: zoom-in;
+}
+
+.libro--deslizando .hoja__img,
+.libro--deslizando .hoja__enlace {
+  cursor: grabbing;
 }
 
 /* ---- Panel del indice -------------------------------------------------- */

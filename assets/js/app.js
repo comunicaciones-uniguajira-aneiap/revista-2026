@@ -8,6 +8,7 @@ import { enlaceDePagina, enlacesVisibles } from "./enlaces.js";
 import { planPrecarga } from "./precarga.js";
 import { puntuar, perfilesGanadores } from "./quiz.js";
 import { dibujarTarjeta, compartirTarjeta } from "./tarjeta.js";
+import { UMBRAL_DESLIZ_PX, clasificarGesto, esquinaDelGesto } from "./gestos.js";
 
 // A4 vertical: la proporcion de la revista. StPageFlip necesita una medida
 // base y escala desde ahi.
@@ -127,13 +128,7 @@ function crearHoja(pagina) {
     etiqueta.className = "hoja__enlace-etiqueta";
     etiqueta.textContent = `${enlace.rotuloCorto} ↗`;
     acceso.append(etiqueta);
-
-    // Evita que StPageFlip intercepte el toque o clic para voltear la pagina.
-    for (const tipo of ["mousedown", "touchstart", "pointerdown"]) {
-      acceso.addEventListener(tipo, (evento) => evento.stopPropagation(), {
-        passive: true,
-      });
-    }
+    acceso.draggable = false;
 
     hoja.append(acceso);
   }
@@ -409,14 +404,118 @@ function cerrarZoom({ saltarAlLibro = true } = {}) {
   zoom.abridor?.focus?.();
 }
 
+/**
+ * Separa el toque/clic que amplía del desliz que pasa la página.
+ * Se gobierna con Pointer Events propios (y useMouseEvents: false en StPageFlip)
+ * para que las esquinas no volteen al hacer clic y deslizar con ratón o dedo
+ * gire la hoja sin depender de la mitad ni del ancho de la página.
+ */
+function separarToqueDeDesliz(libro, alDeslizar) {
+  let gesto = null;
+  let suprimirClic = false;
+
+  const limpiarPuntero = () => {
+    window.removeEventListener("pointermove", seguir);
+    window.removeEventListener("pointerup", soltar);
+    window.removeEventListener("pointercancel", cancelar);
+    libro.classList.remove("libro--deslizando");
+  };
+
+  const seguir = (evento) => {
+    if (!gesto || evento.pointerId !== gesto.id) return;
+    const dx = evento.clientX - gesto.x;
+    const dy = evento.clientY - gesto.y;
+    gesto.recorridoMax = Math.max(gesto.recorridoMax, Math.hypot(dx, dy));
+    if (gesto.recorridoMax > UMBRAL_DESLIZ_PX && Math.abs(dx) > Math.abs(dy)) {
+      libro.classList.add("libro--deslizando");
+    }
+  };
+
+  const soltar = (evento) => {
+    if (!gesto || evento.pointerId !== gesto.id) return;
+    const dx = evento.clientX - gesto.x;
+    const dy = evento.clientY - gesto.y;
+    const recorridoMax = Math.max(gesto.recorridoMax, Math.hypot(dx, dy));
+    const yInicio = gesto.y;
+    gesto = null;
+    limpiarPuntero();
+
+    const accion = clasificarGesto({ dx, dy, recorridoMax });
+    if (accion === "toque") return;
+
+    suprimirClic = true;
+    if (accion === "siguiente" || accion === "anterior") {
+      alDeslizar(accion, yInicio);
+    }
+  };
+
+  const cancelar = (evento) => {
+    if (!gesto || evento.pointerId !== gesto.id) return;
+    if (gesto.recorridoMax > UMBRAL_DESLIZ_PX) suprimirClic = true;
+    gesto = null;
+    limpiarPuntero();
+  };
+
+  libro.addEventListener(
+    "pointerdown",
+    (evento) => {
+      if (!evento.isPrimary) return;
+      if (evento.pointerType === "mouse" && evento.button !== 0) return;
+      if (evento.target instanceof Element && evento.target.closest(".boton--reintentar")) {
+        return;
+      }
+      suprimirClic = false;
+      gesto = {
+        id: evento.pointerId,
+        x: evento.clientX,
+        y: evento.clientY,
+        recorridoMax: 0,
+      };
+      window.addEventListener("pointermove", seguir);
+      window.addEventListener("pointerup", soltar);
+      window.addEventListener("pointercancel", cancelar);
+    },
+    true,
+  );
+
+  // Evita que arrastrar sobre enlaces o imagenes dispare el arrastre nativo.
+  libro.addEventListener("dragstart", (evento) => evento.preventDefault());
+
+  // Si el puntero se solto fuera de #libro, el click llega a otro ancestro;
+  // limpiar aqui en burbuja asegura que suprimirClic no quede pegado.
+  window.addEventListener("click", () => {
+    suprimirClic = false;
+  });
+
+  return {
+    consumirSiFueDesliz(evento) {
+      if (evento.detail === 0 && !evento.pointerType) return false;
+      if (!suprimirClic) return false;
+      suprimirClic = false;
+      return true;
+    },
+  };
+}
+
 function conectarZoom() {
   const lienzo = $("zoom-lienzo");
   const img = $("zoom-img");
+  const gestoLectura = separarToqueDeDesliz($("libro"), (direccion, yInicio) => {
+    const esquina = esquinaDelGesto(yInicio, $("libro").getBoundingClientRect());
+    estado.solicitada = null;
+    if (direccion === "siguiente") estado.libro.flipNext(esquina);
+    else estado.libro.flipPrev(esquina);
+  });
 
   $("ampliar-pagina").addEventListener("click", (evento) =>
     abrirZoom(estado.pagina, evento.currentTarget),
   );
   $("libro").addEventListener("click", (evento) => {
+    if (gestoLectura.consumirSiFueDesliz(evento)) {
+      evento.preventDefault();
+      return;
+    }
+    if (estado.libro?.getState?.() === "flipping") return;
     const hoja = evento.target.closest(".hoja");
     if (!hoja) return;
     if (evento.target.closest(".boton--reintentar, .hoja__enlace")) return;
@@ -1158,8 +1257,12 @@ function montarLibro() {
       : VOLTEO_MS,
     maxShadowOpacity: 0.3,
     mobileScrollSupport: true,
-    disableFlipByClick: true,
-    swipeDistance: 20,
+    // Los gestos propios gobiernan el clic y el desliz: asi las esquinas no
+    // voltean al hacer clic ni se rompe flipPrev() en modo de una pagina.
+    useMouseEvents: false,
+    showPageCorners: false,
+    disableFlipByClick: false,
+    swipeDistance: UMBRAL_DESLIZ_PX,
   });
 
   const hojas = [];
