@@ -46,6 +46,9 @@
   /* Tinta y fondo */
   --negro: #000000;
   --blanco: #ffffff;
+  --fondo-control: #edf7f8;
+  --borde-control: #d6e4e6;
+  --texto-secundario: #4d6064;
 
   /* Colores de apoyo — MIC pag. 14. No son de la marca. */
   --verde-lima: #77c04f;
@@ -95,7 +98,7 @@ main {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 0 16px;
+  padding: 0;
 }
 
 h1 {
@@ -128,16 +131,27 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 8px 16px;
+  padding: 6px clamp(12px, 3vw, 48px);
   border-bottom: 1px solid #e6e6e6;
 }
 
-/* Hueco del bloque de logos: reserva ya la altura minima de 120 px que exige
-   el MIC (pag. 10), para que al llegar los archivos nada se recoloque. */
-.bloque-logos {
-  flex: 0 0 auto;
-  min-height: 120px;
-  min-width: 240px;
+.bloque-logos:empty {
+  display: none;
+}
+
+.barra__marca {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.barra__capitulo {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--borde-control);
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  color: var(--texto-secundario);
 }
 
 .barra__titulo {
@@ -177,18 +191,73 @@ h1 {
 .lector {
   position: relative;
   flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  background: #f1f2f0;
+}
+
+.lector__pagina {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 12px 0;
   min-height: 0;
+  min-width: 0;
+  padding: clamp(6px, 1.4vh, 18px) 12px;
   overflow: hidden;
+}
+
+.lector__controles {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px max(12px, calc((100% - 960px) / 2));
+  background: var(--blanco);
+  border-top: 1px solid var(--borde-control);
+}
+
+.lector__controles .paso {
+  width: 44px;
+  height: 44px;
+}
+
+.lector__controles .contador {
+  min-width: 10em;
+}
+
+.lector__controles .lector__herramienta {
+  min-width: 44px;
+  min-height: 44px;
+  justify-self: start;
+  border: 1px solid var(--borde-control);
+  background: var(--blanco);
+  padding: 8px 12px;
+  font-family: var(--fuente-texto);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.lector__controles .lector__ampliar {
+  justify-self: end;
+}
+
+.lector__controles [aria-expanded="true"] {
+  background: var(--fondo-control);
+  border-color: var(--texto-secundario);
 }
 
 /* El ancho lo fija ajustarMedidas() en app.js, a partir del alto libre. */
 .libro {
   flex: 0 0 auto;
+}
+
+/* En doble página StPageFlip coloca la portada en la mitad derecha. */
+.libro--portada {
+  translate: -25% 0;
 }
 
 .hoja {
@@ -275,6 +344,21 @@ h1 {
 
 /* ---- Botones ----------------------------------------------------------- */
 
+.iconos {
+  position: absolute;
+}
+
+.icono {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .boton {
   display: inline-flex;
   align-items: center;
@@ -297,40 +381,54 @@ h1 {
 }
 
 .paso {
+  display: inline-grid;
+  place-items: center;
   flex: 0 0 auto;
   width: 48px;
   height: 48px;
-  border: 0;
+  padding: 0;
+  border: 1px solid var(--borde-control);
   border-radius: 50%;
-  background: var(--azul-mar);
-  /* Sobre azul mar el texto va en negro: el blanco no cumple contraste
-     (MIC pag. 15). */
+  background: var(--fondo-control);
   color: var(--negro);
-  font-size: 1.25rem;
   cursor: pointer;
 }
 
 .paso:disabled {
-  opacity: 0.35;
+  background: #f7f8f8;
+  border-color: #e8eded;
+  color: #87989b;
   cursor: default;
+}
+
+:is(.boton, .paso, .zoom__cerrar):not(:disabled):active {
+  filter: brightness(0.92);
+}
+
+@media (hover: hover) {
+  :is(.boton, .paso, .zoom__cerrar):not(:disabled):hover {
+    filter: brightness(0.96);
+  }
 }
 
 /* ---- Contador y miniaturas --------------------------------------------- */
 
 .contador {
-  flex: 0 0 auto;
   margin: 0;
   text-align: center;
   font-family: var(--fuente-datos);
   font-weight: 700;
   font-size: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .miniaturas {
   flex: 0 0 auto;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 8px 0;
+  padding: 5px 12px;
+  border-top: 1px solid var(--borde-control);
+  overscroll-behavior-x: contain;
 }
 
 .miniaturas__lista {
@@ -352,11 +450,15 @@ h1 {
 }
 
 .miniatura img {
-  width: 56px;
+  width: clamp(32px, 5vh, 52px);
   aspect-ratio: 160 / 226;
   height: auto;
   object-fit: cover;
   display: block;
+}
+
+.miniatura--visible {
+  background: var(--fondo-control);
 }
 
 .miniatura--activa {
@@ -398,48 +500,35 @@ h1 {
 /* ---- Celular: una pagina, controles mas compactos ---------------------- */
 
 @media (max-width: 1023px) {
-  /* El hueco de los logos esta vacio: reservar 120 px de alto en un telefono
-     gasta el 14 % de la pantalla a cambio de nada. Cuando lleguen los
-     archivos oficiales habra que decidir como se muestran en movil; hasta
-     entonces el hueco no ocupa sitio aqui. */
-  .bloque-logos {
-    display: none;
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   .barra__titulo {
-    font-size: 1.25rem;
+    font-size: 1.4rem;
   }
 
-  .lector {
-    gap: 0;
-    padding: 8px 0;
+  .barra {
+    gap: 8px;
+    padding: 4px 12px;
   }
 
-  /* En celular las flechas van encima de los bordes de la pagina: si se
-     sientan al lado, se comen el ancho y la revista queda diminuta. */
-  .paso {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 5;
-    width: 40px;
-    height: 40px;
-    opacity: 0.9;
+  .lector__pagina {
+    padding: 4px;
   }
 
-  .paso--atras {
-    left: 2px;
+  .libro.stf__parent {
+    min-width: 0 !important;
+    min-height: 0 !important;
   }
 
-  .paso--adelante {
-    right: 2px;
-  }
-
-  .miniatura img {
-    width: 44px;
+  body:has(.lector:not([hidden]), .test:not([hidden])) .pie {
+    display: none;
   }
 
   .acciones-pagina .boton {
+    min-height: 44px;
     padding: 8px 14px;
     font-size: 0.875rem;
   }
@@ -453,20 +542,67 @@ h1 {
   inset: 0;
   z-index: 100;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.92);
+  flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #191919;
   overscroll-behavior: contain;
-  touch-action: none;
+}
+
+.zoom__barra-superior {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--blanco);
+}
+
+.zoom__titulo {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-weight: 800;
+}
+
+.zoom__ayuda {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px), (pointer: coarse) {
+  .zoom__ayuda {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+
+.zoom__escala {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.boton--ajustar {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.875rem;
+  text-transform: none;
+  background: var(--blanco);
 }
 
 .zoom__lienzo {
-  width: 100%;
-  height: 100%;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  touch-action: none;
 }
 
 .zoom__img {
@@ -478,15 +614,13 @@ h1 {
 }
 
 .zoom__barra-inferior {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  max-width: calc(100vw - 24px);
+  padding: 6px 8px;
+  background: var(--blanco);
 }
 
 .zoom__acciones {
@@ -496,23 +630,24 @@ h1 {
   gap: 8px;
 }
 
+.zoom__acciones .boton {
+  min-height: 44px;
+}
+
 .zoom__enlaces {
   display: contents;
 }
 
 .zoom__controles {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  /* Forma blanca detras: los controles van sobre una pagina cualquiera. */
-  background: var(--blanco);
+  width: min(100%, 280px);
 }
 
 .paso--zoom {
-  position: static;
-  transform: none;
+  width: 44px;
+  height: 44px;
 }
 
 .zoom__contador {
@@ -526,38 +661,17 @@ h1 {
 }
 
 .zoom__cerrar {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
   width: 44px;
   height: 44px;
-  border: 0;
+  padding: 0;
+  border: 1px solid var(--borde-control);
   border-radius: 50%;
   background: var(--blanco);
   color: var(--negro);
-  font-size: 1.25rem;
   cursor: pointer;
-}
-
-.zoom__ayuda {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--blanco);
-  color: var(--negro);
-  font-family: var(--fuente-datos);
-  font-weight: 700;
-  font-size: 0.8125rem;
-  text-transform: uppercase;
-  transition: opacity 0.4s;
-}
-
-.zoom__ayuda--oculta {
-  opacity: 0;
 }
 
 /* Al abrir el zoom la pagina es pulsable: se indica con el cursor. */
@@ -610,15 +724,44 @@ h1 {
 }
 
 .panel__cerrar {
-  position: static;
-  width: 40px;
-  height: 40px;
   border: 2px solid var(--negro);
+}
+
+.panel__salto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.panel__salto label {
+  flex: 1 0 auto;
+  font-weight: 700;
+}
+
+.panel__salto input {
+  width: 4.5em;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #757575;
+  border-radius: 8px;
+  color: var(--negro);
+  font: inherit;
+}
+
+.panel__salto .boton,
+.panel__acciones .boton,
+.panel__enlace {
+  min-height: 44px;
 }
 
 .panel__lista {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin: 0;
   padding: 8px 0;
   list-style: none;
@@ -660,8 +803,24 @@ h1 {
 }
 
 .boton--barra {
-  padding: 8px 14px;
-  font-size: 0.875rem;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde-control);
+  background: var(--fondo-control);
+  font-size: 0.9375rem;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.boton--pdf {
+  background: var(--blanco);
+}
+
+.boton__detalle {
+  font-family: var(--fuente-texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--texto-secundario);
 }
 
 /* Aviso cuando data/secciones.json no cuadra: el indice se degrada en vez de
@@ -710,7 +869,43 @@ h1 {
 @media (max-width: 1023px) {
   .boton--barra {
     padding: 8px 10px;
-    font-size: 0.8125rem;
+  }
+
+  .panel__caja {
+    top: auto;
+    width: 100%;
+    height: min(40rem, 92dvh);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-radius: 16px 16px 0 0;
+    overflow: hidden;
+  }
+
+  .panel__cabecera {
+    padding-block: 8px;
+  }
+}
+
+@media (max-width: 374px) {
+  .barra {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .barra__titulo {
+    font-size: 1.125rem;
+  }
+
+  .barra__acciones {
+    gap: 6px;
+  }
+
+  .boton--barra {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .boton__detalle {
+    display: none;
   }
 }
 
@@ -729,7 +924,7 @@ h1 {
 .test {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 16px 0 32px;
+  padding: 16px 16px 32px;
 }
 
 .test__caja {
@@ -915,42 +1110,32 @@ h1 {
   display: contents;
 }
 
-/* ---- Tejido wayuu ------------------------------------------------------ */
-/*
-   MIC pags. 19-22. Un solo color de tejido por vista: aqui, azul mar.
-   Trama entre 15 % y 25 % de opacidad; cenefa en UN borde, al 100 %.
-   Las figuras se repiten, nunca se estiran: background-size fija su tamano
-   en pixeles y background-repeat las repite.
-*/
-
-/* La trama va en una capa propia detras de las paginas: asi su opacidad del
-   15 % no se hereda al contenido. */
-.lector::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.15;
-  background-image: url("../brand/kanaa-antajirasu.svg");
-  background-repeat: repeat;
-  background-size: 120px 120px;
-}
-
-.lector > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Cenefa: una sola, pegada al borde inferior de la pagina. */
+/* La cenefa mantiene el tejido en el borde, fuera de la zona de lectura. */
 .pie {
-  border-top: 32px solid transparent;
+  padding: 4px 12px 5px;
+  border-top: 6px solid transparent;
   border-image: url("../brand/kanaa-siwottouya.svg") 32 repeat;
 }
 
-@media (max-width: 1023px) {
-  .lector::before {
-    background-size: 90px 90px;
+.libro {
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 13%));
+}
+
+@media (max-width: 600px) {
+  .barra__capitulo,
+  .lector__herramienta span {
+    display: none;
+  }
+
+  .lector__controles {
+    gap: 2px;
+    padding: 4px 8px;
+  }
+
+  .lector__controles .contador {
+    min-width: 0;
+    font-size: 0.9375rem;
+    padding-inline: 4px;
   }
 }
 

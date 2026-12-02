@@ -107,3 +107,10 @@ test("las paginas 2 y 3 no se cargan de forma anticipada", () => {
     "varias paginas se piden con loading=eager; la primera pantalla se pasa del presupuesto",
   );
 });
+
+test("las miniaturas se abren bajo demanda desde un control accesible", () => {
+  const control = INDEX.match(/<button\b[^>]*aria-controls="miniaturas"[^>]*>/)?.[0];
+  assert.ok(control, "falta el control para abrir las miniaturas");
+  assert.match(control, /aria-expanded="false"/);
+  assert.match(INDEX, /<nav\b[^>]*id="miniaturas"[^>]*\bhidden\b/);
+});

@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Publico con enlace, pero fuera de los buscadores: la revista lleva
          nombres y fotos de asociados. Ver §7.6 del documento de diseno. -->
     <meta name="robots" content="noindex, nofollow" />
@@ -42,24 +42,60 @@
     />
   </head>
   <body>
+    <svg width="0" height="0" aria-hidden="true" focusable="false" class="iconos">
+      <symbol id="icono-descargar" viewBox="0 0 24 24">
+        <path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" />
+      </symbol>
+      <symbol id="icono-indice" viewBox="0 0 24 24">
+        <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+      </symbol>
+      <symbol id="icono-anterior" viewBox="0 0 24 24">
+        <path d="m15 5-7 7 7 7" />
+      </symbol>
+      <symbol id="icono-siguiente" viewBox="0 0 24 24">
+        <path d="m9 5 7 7-7 7" />
+      </symbol>
+      <symbol id="icono-acercar" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.2 15.2 4.8 4.8M7.5 10.5h6m-3-3v6" />
+      </symbol>
+      <symbol id="icono-alejar" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.2 15.2 4.8 4.8M7.5 10.5h6" />
+      </symbol>
+      <symbol id="icono-ajustar" viewBox="0 0 24 24">
+        <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+      </symbol>
+      <symbol id="icono-cerrar" viewBox="0 0 24 24">
+        <path d="m6 6 12 12M18 6 6 18" />
+      </symbol>
+      <symbol id="icono-copiar" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="12" height="12" rx="2" />
+        <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+      </symbol>
+    </svg>
     <header class="barra">
       <!-- LOGOS: pendiente archivos oficiales de la carpeta MIC CAPITULAR.
            Reglas (MIC pag. 25): ANEIAP primero y el capitular segundo, los dos
            a la misma altura, separacion y margen = ancho de la "A" de ANEIAP,
-           sobre forma blanca, minimo 120 px de alto. El hueco ya reserva esa
-           altura para que al llegar los archivos no haya que recolocar nada. -->
+           sobre forma blanca, mínimo 120 px de alto cuando se muestren. -->
       <div class="bloque-logos" data-pendiente="logos oficiales" aria-hidden="true"></div>
 
-      <p class="barra__titulo">Tejidos <span>2026</span></p>
+      <div class="barra__marca">
+        <p class="barra__titulo">Tejidos <span>2026</span></p>
+        <p class="barra__capitulo">Revista capitular<br>ANEIAP Uniguajira</p>
+      </div>
 
       <div class="barra__acciones">
         <a
-          class="boton boton--barra boton--secundario"
+          class="boton boton--barra boton--pdf"
           id="descargar-pdf"
           href="Revista-Tejidos-2026.pdf"
           download
+          aria-label="Descargar PDF (17 MB)"
         >
-          <span aria-hidden="true">⤓</span> PDF (17 MB)
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-descargar" /></svg>
+          <span>PDF <span class="boton__detalle">(17 MB)</span></span>
         </a>
 
         <button
@@ -67,9 +103,11 @@
           id="abrir-indice"
           type="button"
           aria-haspopup="dialog"
+          aria-controls="indice"
           aria-expanded="false"
         >
-          <span aria-hidden="true">☰</span> Índice
+          <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-indice" /></svg>
+          Índice
         </button>
       </div>
     </header>
@@ -132,31 +170,41 @@
         <div class="acciones-pagina__enlaces" id="enlaces-pagina"></div>
       </div>
 
-      <div class="lector" id="lector" hidden>
-        <button
-          class="paso paso--atras"
-          id="anterior"
-          type="button"
-          aria-label="Página anterior"
-        >
-          <span aria-hidden="true">◀</span>
-        </button>
+      <section class="lector" id="lector" aria-label="Lector de la revista" hidden>
+        <div class="lector__pagina">
+          <div class="libro" id="libro"></div>
+        </div>
+        <div class="lector__controles" role="group" aria-label="Controles de lectura">
+          <button class="boton lector__herramienta" id="alternar-miniaturas" type="button"
+            aria-label="Miniaturas" aria-controls="miniaturas" aria-expanded="false" title="Miniaturas">
+            <svg class="icono" aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="7" height="14" rx="1" />
+              <rect x="14" y="5" width="7" height="14" rx="1" />
+            </svg>
+            <span>Miniaturas</span>
+          </button>
+          <button class="paso paso--atras" id="anterior" type="button" aria-label="Página anterior">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-anterior" /></svg>
+          </button>
+          <p class="contador" id="contador" role="status" aria-live="polite"></p>
+          <button class="paso paso--adelante" id="siguiente" type="button" aria-label="Página siguiente">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-siguiente" /></svg>
+          </button>
+          <button
+            class="boton lector__herramienta lector__ampliar" title="Ampliar página"
+            id="ampliar-pagina"
+            type="button"
+            aria-label="Ampliar página"
+            aria-haspopup="dialog"
+            aria-controls="zoom"
+          >
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-acercar" /></svg>
+            <span>Ampliar</span>
+          </button>
+        </div>
+      </section>
 
-        <div class="libro" id="libro"></div>
-
-        <button
-          class="paso paso--adelante"
-          id="siguiente"
-          type="button"
-          aria-label="Página siguiente"
-        >
-          <span aria-hidden="true">▶</span>
-        </button>
-      </div>
-
-      <p class="contador" id="contador" role="status" aria-live="polite"></p>
-
-      <nav class="miniaturas" id="miniaturas" aria-label="Ir a una página">
+      <nav class="miniaturas" id="miniaturas" aria-label="Ir a una página" hidden>
         <ul class="miniaturas__lista" id="miniaturas-lista"></ul>
       </nav>
 
@@ -195,10 +243,15 @@
               type="button"
               aria-label="Cerrar el índice"
             >
-              <span aria-hidden="true">✕</span>
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-cerrar" /></svg>
             </button>
           </div>
-          <ul class="panel__lista" id="indice-lista"></ul>
+          <form class="panel__salto" id="saltar-pagina">
+            <label for="numero-pagina">Ir a la página</label>
+            <input id="numero-pagina" type="number" inputmode="numeric" min="1" step="1" required />
+            <button class="boton boton--secundario" type="submit">Ir</button>
+          </form>
+          <ul class="panel__lista" id="indice-lista" aria-label="Secciones de la revista"></ul>
 
           <div class="panel__acciones">
             <button
@@ -206,7 +259,8 @@
               id="copiar-enlace"
               type="button"
             >
-              <span aria-hidden="true">🔗</span> Copiar enlace
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-copiar" /></svg>
+              Copiar enlace
             </button>
           </div>
         </div>
@@ -220,6 +274,25 @@
         aria-label="Página ampliada"
         hidden
       >
+        <header class="zoom__barra-superior">
+          <button class="zoom__cerrar" id="zoom-cerrar" type="button" aria-label="Cerrar página ampliada">
+            <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-cerrar" /></svg>
+          </button>
+          <p class="zoom__titulo" aria-hidden="true">Lectura</p>
+          <p class="zoom__ayuda" id="zoom-ayuda" hidden>Mayús + flechas para desplazar la página</p>
+          <div class="zoom__escala">
+            <button class="paso paso--zoom" id="zoom-alejar" type="button" aria-label="Alejar">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-alejar" /></svg>
+            </button>
+            <button class="boton boton--ajustar" id="zoom-ajustar" type="button">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-ajustar" /></svg>
+              Ajustar
+            </button>
+            <button class="paso paso--zoom" id="zoom-acercar" type="button" aria-label="Acercar">
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-acercar" /></svg>
+            </button>
+          </div>
+        </header>
         <div class="zoom__lienzo" id="zoom-lienzo">
           <img class="zoom__img" id="zoom-img" alt="" draggable="false" />
 
@@ -248,7 +321,7 @@
               type="button"
               aria-label="Página anterior"
             >
-              <span aria-hidden="true">◀</span>
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-anterior" /></svg>
             </button>
             <p class="zoom__contador" id="zoom-contador" role="status" aria-live="polite"></p>
             <button
@@ -257,16 +330,11 @@
               type="button"
               aria-label="Página siguiente"
             >
-              <span aria-hidden="true">▶</span>
+              <svg class="icono" aria-hidden="true" focusable="false"><use href="#icono-siguiente" /></svg>
             </button>
           </div>
         </div>
 
-        <button class="zoom__cerrar" id="zoom-cerrar" type="button" aria-label="Cerrar">
-          <span aria-hidden="true">✕</span>
-        </button>
-
-        <p class="zoom__ayuda">Pellizca o toca dos veces para acercar</p>
       </div>
 
       <p class="fallo-total" id="fallo-total" hidden>

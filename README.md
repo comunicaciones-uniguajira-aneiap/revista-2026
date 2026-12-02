@@ -81,17 +81,15 @@ cambiarlos basta sobrescribir el archivo conservando el nombre y el `viewBox`;
 no hay que tocar el CSS.
 
 El bloque de logos está reservado en `index.html` con el comentario
-`<!-- LOGOS: pendiente archivos oficiales -->` y ya ocupa los 120 px de alto
-mínimos que exige el manual (pág. 10), para que al llegar los archivos no haya
-que recolocar nada. Reglas al montarlos (MIC pág. 25): ANEIAP primero y el
+`<!-- LOGOS: pendiente archivos oficiales -->` y se oculta mientras esté vacío. Al montar los archivos, respetar los 120 px
+de alto mínimos del manual (pág. 10). Reglas de composición (MIC pág. 25): ANEIAP primero y el
 capitular segundo, los dos a la misma altura, con una separación y un margen
 iguales al ancho de la «A» de ANEIAP, sobre forma blanca.
 
 ## Reglas de marca que el código ya cumple
 
 - Un solo color de tejido por vista: azul mar `#13B0BE`.
-- Trama al 15 % de opacidad (el manual permite 15–25 %), cenefa en un solo
-  borde al 100 %.
+- El visor usa un fondo neutro. La cenefa se conserva en un solo borde al 100 %.
 - Ninguna figura estirada: se repiten con `background-repeat`, nunca se escalan
   de forma no uniforme.
 - Todo el texto cumple el contraste de la pág. 15 del manual. Las medidas

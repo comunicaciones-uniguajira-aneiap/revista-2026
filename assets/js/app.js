@@ -25,10 +25,6 @@ const PROPORCION_A4 = BASE_ALTO / BASE_ANCHO;
 const VOLTEO_MS = 700;
 const VOLTEO_MS_SIN_MOVIMIENTO = 1;
 
-// Espacio que dejan las flechas de paso a cada lado. En celular van encima
-// de la pagina (ver revista.css), asi que casi no restan ancho.
-const ESPACIO_FLECHAS_ESCRITORIO = 120;
-const ESPACIO_FLECHAS_CELULAR = 8;
 
 const estado = {
   total: 0,
@@ -166,15 +162,34 @@ function actualizarContador() {
   const visibles = paginasVisibles();
   $("contador").textContent =
     visibles.length === 1
-      ? `${visibles[0]} / ${estado.total}`
-      : `${visibles[0]} – ${visibles[1]} / ${estado.total}`;
+      ? `Página ${visibles[0]} de ${estado.total}`
+      : `Páginas ${visibles[0]}–${visibles[1]} de ${estado.total}`;
+  $("libro").classList.toggle("libro--portada", visibles[0] === 1 && estado.libro?.getOrientation() === "landscape");
+  actualizarLimites("anterior", "siguiente", visibles[0], visibles.at(-1));
+}
+
+function actualizarLimites(idAnterior, idSiguiente, primera, ultima) {
+  const anterior = $(idAnterior);
+  const siguiente = $(idSiguiente);
+  const foco = document.activeElement;
+  anterior.disabled = primera <= 1;
+  siguiente.disabled = ultima >= estado.total;
+  if (foco === anterior && anterior.disabled) siguiente.focus();
+  if (foco === siguiente && siguiente.disabled) anterior.focus();
 }
 
 function marcarMiniatura(pagina) {
-  for (const boton of document.querySelectorAll(".miniatura")) {
-    const activa = Number(boton.dataset.pagina) === pagina;
+  const visibles = paginasVisibles();
+  const tira = $("miniaturas");
+  for (const boton of tira.querySelectorAll(".miniatura")) {
+    const numero = Number(boton.dataset.pagina);
+    const activa = numero === pagina;
+    boton.classList.toggle("miniatura--visible", visibles.includes(numero));
     boton.classList.toggle("miniatura--activa", activa);
     boton.setAttribute("aria-current", activa ? "page" : "false");
+    if (activa && !tira.hidden) {
+      boton.scrollIntoView({ block: "nearest", inline: "center" });
+    }
   }
 }
 
@@ -197,10 +212,14 @@ function alCambiarPagina(hojaIzquierda) {
   }
 }
 
-function irA(pagina) {
+function irA(pagina, { animar = true } = {}) {
   const destino = Math.min(Math.max(pagina, 1), estado.total);
   estado.solicitada = destino;
-  estado.libro.flip(destino - 1);
+  if (paginasVisibles().includes(destino)) {
+    // StPageFlip no emite flip al seleccionar la otra hoja del mismo pliego.
+    alCambiarPagina(estado.hoja);
+  } else if (animar) estado.libro.flip(destino - 1);
+  else estado.libro.turnToPage(destino - 1);
 }
 
 function construirMiniaturas() {
@@ -260,26 +279,27 @@ function ajustarMedidas() {
   if (midiendo) return;
   midiendo = true;
   try {
-    medir(lector, libro);
+    medir(libro);
   } finally {
     midiendo = false;
   }
 }
 
-function medir(lector, libro) {
-
+function medir(libro) {
   const dobles = window.innerWidth >= ANCHO_DOBLE_PAGINA ? 2 : 1;
-  const estilo = getComputedStyle(lector);
+  const marco = libro.parentElement;
+  const estilo = getComputedStyle(marco);
   const altoLibre =
-    lector.clientHeight -
+    marco.clientHeight -
     parseFloat(estilo.paddingTop) -
     parseFloat(estilo.paddingBottom);
-  const espacioFlechas =
-    dobles === 2 ? ESPACIO_FLECHAS_ESCRITORIO : ESPACIO_FLECHAS_CELULAR;
-  const anchoLibre = lector.clientWidth - espacioFlechas;
+  const anchoLibre = marco.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight);
+  let ancho = Math.max(1, Math.min(anchoLibre, altoLibre / PROPORCION_A4 * dobles));
 
-  const anchoPorAlto = (altoLibre / PROPORCION_A4) * dobles;
-  let ancho = Math.max(240, Math.min(anchoLibre, anchoPorAlto));
+  // StPageFlip pasa a dos hojas cuando el libro mide al menos 2 × minWidth.
+  // Una tableta angosta puede tener espacio para una sola hoja de más de 480 px.
+  const ajuste = estado.libro.getSettings();
+  ajuste.minWidth = dobles === 2 ? 1 : Math.floor(ancho / 2) + 1;
 
   // update() de StPageFlip vuelve a la primera pagina, asi que hay que
   // devolver al lector donde estaba. Sin esto, girar el telefono o abrir un
@@ -294,7 +314,7 @@ function medir(lector, libro) {
   // pasarse de la cuenta. Se mide lo que de verdad ocupa y se corrige una vez.
   const altoReal = libro.getBoundingClientRect().height;
   if (altoReal > altoLibre && altoReal > 0) {
-    ancho = Math.max(240, ancho * (altoLibre / altoReal));
+    ancho = Math.max(1, ancho * (altoLibre / altoReal));
     libro.style.width = `${Math.floor(ancho)}px`;
     estado.libro.update();
   }
@@ -327,11 +347,14 @@ function zoomEstaAbierto() {
 }
 
 function actualizarZoomContador() {
-  $("zoom-contador").textContent = `${zoom.pagina} / ${estado.total}`;
+  $("zoom-contador").textContent = `Página ${zoom.pagina} de ${estado.total}`;
+  actualizarLimites("zoom-anterior", "zoom-siguiente", zoom.pagina, zoom.pagina);
 }
 
 function mostrarPaginaEnZoom(pagina, { cortarCache = false } = {}) {
-  zoom.pagina = Math.min(Math.max(pagina, 1), estado.total);
+  if (pagina < 1 || pagina > estado.total) return;
+  if (pagina === zoom.pagina && !cortarCache) return;
+  zoom.pagina = pagina;
   const img = $("zoom-img");
   const ruta = rutaPagina("lg", zoom.pagina);
 
@@ -344,9 +367,9 @@ function mostrarPaginaEnZoom(pagina, { cortarCache = false } = {}) {
   actualizarAccionesZoom();
 }
 
-function abrirZoom(pagina) {
+function abrirZoom(pagina, abridor = document.activeElement) {
   const capa = $("zoom");
-  zoom.abridor = document.activeElement;
+  zoom.abridor = abridor;
   capa.hidden = false;
 
   if (!zoom.panzoom) {
@@ -366,44 +389,43 @@ function abrirZoom(pagina) {
     $("zoom-img").addEventListener("panzoomchange", (evento) => {
       const acercada = evento.detail.scale > 1.05;
       zoom.panzoom.setOptions({ disablePan: !acercada });
+      $("zoom-ayuda").hidden = !acercada;
       $("zoom-img").style.cursor = acercada ? "grab" : "zoom-in";
     });
   }
 
   mostrarPaginaEnZoom(pagina);
   $("zoom-cerrar").focus();
-
-  const ayuda = document.querySelector(".zoom__ayuda");
-  ayuda?.classList.remove("zoom__ayuda--oculta");
-  setTimeout(() => ayuda?.classList.add("zoom__ayuda--oculta"), 3000);
 }
 
 function cerrarZoom({ saltarAlLibro = true } = {}) {
   const ultima = zoom.pagina;
   $("zoom").hidden = true;
   $("zoom-img").removeAttribute("src");
-  zoom.abridor?.focus?.();
+  zoom.pagina = null;
   // En celular el zoom ES el modo de lectura: si alguien avanza de la 10 a la
   // 35 ahi dentro, la revista tiene que quedarse donde el lector se quedo.
-  if (saltarAlLibro && ultima && ultima !== estado.pagina) irA(ultima);
+  if (saltarAlLibro && ultima && ultima !== estado.pagina) irA(ultima, { animar: false });
+  zoom.abridor?.focus?.();
 }
 
 function conectarZoom() {
-  const capa = $("zoom");
+  const lienzo = $("zoom-lienzo");
   const img = $("zoom-img");
 
+  $("ampliar-pagina").addEventListener("click", (evento) =>
+    abrirZoom(estado.pagina, evento.currentTarget),
+  );
   $("libro").addEventListener("click", (evento) => {
     const hoja = evento.target.closest(".hoja");
     if (!hoja) return;
     if (evento.target.closest(".boton--reintentar, .hoja__enlace")) return;
-    abrirZoom(Number(hoja.dataset.pagina));
+    abrirZoom(Number(hoja.dataset.pagina), $("ampliar-pagina"));
   });
 
   $("zoom-cerrar").addEventListener("click", () => cerrarZoom());
   $("zoom-hacer-test").addEventListener("click", () => {
-    const paginaActual = zoom.pagina;
-    cerrarZoom({ saltarAlLibro: false });
-    if (paginaActual) estado.pagina = paginaActual;
+    cerrarZoom();
     abrirTest().catch((error) => {
       console.error("No se pudo abrir el test:", error);
       avisar("No se pudo abrir el test. Inténtalo de nuevo.");
@@ -433,53 +455,53 @@ function conectarZoom() {
     mostrarPaginaEnZoom(zoom.pagina + 1),
   );
 
+  const animar = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("zoom-acercar").addEventListener("click", () => zoom.panzoom.zoomIn({ animate: animar() }));
+  $("zoom-alejar").addEventListener("click", () => zoom.panzoom.zoomOut({ animate: animar() }));
+  $("zoom-ajustar").addEventListener("click", () => zoom.panzoom.reset({ animate: animar() }));
+  $("zoom").addEventListener("keydown", atraparFoco);
+
   // Doble toque / doble clic: alterna ajustada y acercada.
   img.addEventListener("dblclick", (evento) => {
     evento.preventDefault();
     const escala = zoom.panzoom.getScale();
-    const animar = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (escala > 1.05) zoom.panzoom.reset({ animate: animar });
-    else zoom.panzoom.zoom(ZOOM_ACERCADO, { animate: animar });
+    if (escala > 1.05) zoom.panzoom.reset({ animate: animar() });
+    else zoom.panzoom.zoom(ZOOM_ACERCADO, { animate: animar() });
   });
 
   // Pellizco con dos dedos.
-  capa.addEventListener("wheel", (evento) => {
+  lienzo.addEventListener("wheel", (evento) => {
     if (!evento.ctrlKey) return;
     zoom.panzoom.zoomWithWheel(evento);
   });
 
   // Con la imagen ajustada, el gesto horizontal pasa de pagina; con la imagen
   // acercada, panzoom se queda el gesto para arrastrar.
-  let inicioX = null;
-  let inicioY = null;
-  capa.addEventListener(
+  let inicio = null;
+  lienzo.addEventListener(
     "touchstart",
     (evento) => {
-      if (evento.touches.length !== 1) return;
-      inicioX = evento.touches[0].clientX;
-      inicioY = evento.touches[0].clientY;
+      inicio = evento.touches.length === 1 && zoom.panzoom.getScale() <= 1.05
+        ? evento.touches[0]
+        : null;
     },
     { passive: true },
   );
-  capa.addEventListener(
+  lienzo.addEventListener("touchcancel", () => {
+    inicio = null;
+  });
+  lienzo.addEventListener(
     "touchend",
     (evento) => {
-      if (inicioX === null) return;
-      const finX = evento.changedTouches[0].clientX;
-      const finY = evento.changedTouches[0].clientY;
-      const dx = finX - inicioX;
-      const dy = finY - inicioY;
-      inicioX = null;
-      inicioY = null;
-
-      const ajustada = zoom.panzoom.getScale() <= 1.05;
-      if (!ajustada) return;
+      if (!inicio) return;
+      const fin = evento.changedTouches[0];
+      const dx = fin.clientX - inicio.clientX;
+      const dy = fin.clientY - inicio.clientY;
+      inicio = null;
+      if (zoom.panzoom.getScale() > 1.05) return;
 
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
         mostrarPaginaEnZoom(zoom.pagina + (dx < 0 ? 1 : -1));
-      } else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
-        // Gesto hacia abajo: cerrar.
-        cerrarZoom();
       }
     },
     { passive: true },
@@ -489,7 +511,6 @@ function conectarZoom() {
 // ---- Indice de secciones -------------------------------------------------
 
 const indice = {
-  abridor: null,
   degradado: false,
 };
 
@@ -502,21 +523,35 @@ function elementosEnfocables(raiz) {
     ...raiz.querySelectorAll(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     ),
-  ].filter((el) => !el.hidden && el.offsetParent !== null);
+  ].filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null);
+}
+
+function atraparFoco(evento) {
+  if (evento.key !== "Tab") return;
+  const enfocables = elementosEnfocables(evento.currentTarget);
+  const primero = enfocables[0];
+  const ultimo = enfocables.at(-1);
+  const borde = evento.shiftKey ? primero : ultimo;
+  if (!borde || document.activeElement !== borde) return;
+  evento.preventDefault();
+  (evento.shiftKey ? ultimo : primero).focus();
 }
 
 function abrirIndice() {
-  indice.abridor = document.activeElement;
   $("indice").hidden = false;
   $("abrir-indice").setAttribute("aria-expanded", "true");
+  const numero = $("numero-pagina");
+  numero.value = "";
+  numero.placeholder = String(estado.pagina);
   marcarSeccionActiva();
+  $("indice-lista").querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
   elementosEnfocables($("indice"))[0]?.focus();
 }
 
 function cerrarIndice() {
   $("indice").hidden = true;
   $("abrir-indice").setAttribute("aria-expanded", "false");
-  indice.abridor?.focus?.();
+  $("abrir-indice").focus();
 }
 
 function marcarSeccionActiva() {
@@ -533,8 +568,9 @@ function marcarSeccionActiva() {
  * "atras" devuelva al punto de salto, no una pagina atras.
  */
 function saltarA(pagina, hash) {
+  if (testEstaAbierto()) cerrarTest({ desdeHash: true });
   history.pushState(null, "", hash);
-  irA(pagina);
+  irA(pagina, { animar: false });
   cerrarIndice();
 }
 
@@ -601,27 +637,22 @@ function conectarIndice() {
   $("abrir-indice").addEventListener("click", abrirIndice);
   $("indice-cerrar").addEventListener("click", cerrarIndice);
   $("indice-fondo").addEventListener("click", cerrarIndice);
+  $("indice").addEventListener("keydown", atraparFoco);
 
-  // Foco atrapado mientras el panel esta abierto.
-  $("indice").addEventListener("keydown", (evento) => {
-    if (evento.key !== "Tab") return;
-    const enfocables = elementosEnfocables($("indice"));
-    if (enfocables.length === 0) return;
-    const primero = enfocables[0];
-    const ultimo = enfocables[enfocables.length - 1];
-    if (evento.shiftKey && document.activeElement === primero) {
-      evento.preventDefault();
-      ultimo.focus();
-    } else if (!evento.shiftKey && document.activeElement === ultimo) {
-      evento.preventDefault();
-      primero.focus();
-    }
+  const entrada = $("numero-pagina");
+  entrada.max = estado.total;
+  $("saltar-pagina").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const pagina = entrada.valueAsNumber;
+    saltarA(pagina, formatHash({ vista: "revista", pagina }));
   });
 }
 
 /** El hash manda: al cargar y cada vez que cambia (boton atras incluido). */
 function atenderHash() {
   const destino = parseHash(location.hash, estado.total, estado.secciones);
+  if (zoomEstaAbierto()) cerrarZoom({ saltarAlLibro: false });
+  if (indiceEstaAbierto()) cerrarIndice();
 
   if (destino.vista === "test") {
     if (!testEstaAbierto()) abrirTest();
@@ -629,7 +660,7 @@ function atenderHash() {
   }
   if (testEstaAbierto()) cerrarTest({ desdeHash: true });
   if (destino.pagina !== estado.pagina) {
-    irA(destino.pagina);
+    irA(destino.pagina, { animar: false });
   }
 }
 
@@ -692,7 +723,6 @@ async function abrirTest() {
   prueba.respuestas = [];
 
   $("lector").hidden = true;
-  $("contador").hidden = true;
   $("miniaturas").hidden = true;
   // Si se queda visible encima del test, tocarlo reinicia las respuestas.
   $("acciones-pagina").hidden = true;
@@ -714,8 +744,7 @@ async function abrirTest() {
 function cerrarTest({ desdeHash = false } = {}) {
   $("test").hidden = true;
   $("lector").hidden = false;
-  $("contador").hidden = false;
-  $("miniaturas").hidden = false;
+  $("miniaturas").hidden = $("alternar-miniaturas").getAttribute("aria-expanded") !== "true";
 
   if (!desdeHash) {
     history.pushState(
@@ -726,6 +755,8 @@ function cerrarTest({ desdeHash = false } = {}) {
   }
   actualizarAccionesPagina();
   ajustarMedidas();
+  const destino = $("hacer-test").hidden ? $("ampliar-pagina") : $("hacer-test");
+  destino.focus();
 }
 
 function pintarPregunta() {
@@ -1016,6 +1047,13 @@ function actualizarAccionesZoom() {
 }
 
 function conectarControles() {
+  $("alternar-miniaturas").addEventListener("click", (evento) => {
+    const tira = $("miniaturas");
+    tira.hidden = !tira.hidden;
+    evento.currentTarget.setAttribute("aria-expanded", String(!tira.hidden));
+    marcarMiniatura(estado.pagina);
+    pedirMedida();
+  });
   $("copiar-enlace").addEventListener("click", copiarEnlace);
   $("hacer-test").addEventListener("click", () => {
     abrirTest().catch((error) => {
@@ -1028,20 +1066,34 @@ function conectarControles() {
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
 
   document.addEventListener("keydown", (evento) => {
-    // El objetivo puede ser el propio document, que no tiene matches().
-    const destino = evento.target;
-    if (destino instanceof Element && destino.closest("input, textarea")) return;
-
     if (indiceEstaAbierto()) {
       if (evento.key === "Escape") cerrarIndice();
       return;
     }
+
+    const destino = evento.target;
+    if (destino instanceof Element && destino.closest("input, textarea")) return;
 
     // Con el test abierto las flechas no deben mover el libro de atras: eso
     // reescribia el hash a #p=69 en mitad de una pregunta.
     if (testEstaAbierto()) return;
 
     if (zoomEstaAbierto()) {
+      if (evento.shiftKey && evento.key.startsWith("Arrow") && zoom.panzoom.getScale() > 1.05) {
+        evento.preventDefault();
+        const lienzo = $("zoom-lienzo").getBoundingClientRect();
+        const img = $("zoom-img").getBoundingClientRect();
+        const escala = zoom.panzoom.getScale();
+        const paso = 80;
+        const avance = {
+          ArrowLeft: [Math.min(paso, Math.max(0, lienzo.left - img.left)), 0],
+          ArrowRight: [-Math.min(paso, Math.max(0, img.right - lienzo.right)), 0],
+          ArrowUp: [0, Math.min(paso, Math.max(0, lienzo.top - img.top))],
+          ArrowDown: [0, -Math.min(paso, Math.max(0, img.bottom - lienzo.bottom))],
+        }[evento.key];
+        if (avance) zoom.panzoom.pan(avance[0] / escala, avance[1] / escala, { relative: true });
+        return;
+      }
       if (evento.key === "Escape") cerrarZoom();
       if (evento.key === "ArrowLeft") mostrarPaginaEnZoom(zoom.pagina - 1);
       if (evento.key === "ArrowRight") mostrarPaginaEnZoom(zoom.pagina + 1);
@@ -1094,9 +1146,9 @@ function montarLibro() {
     width: BASE_ANCHO,
     height: BASE_ALTO,
     size: "stretch",
-    minWidth: 240,
+    minWidth: 1,
     maxWidth: 820,
-    minHeight: 340,
+    minHeight: 1,
     maxHeight: 1160,
     showCover: true,
     usePortrait: true,
@@ -1106,6 +1158,7 @@ function montarLibro() {
       : VOLTEO_MS,
     maxShadowOpacity: 0.3,
     mobileScrollSupport: true,
+    disableFlipByClick: true,
     swipeDistance: 20,
   });
 
@@ -1205,6 +1258,10 @@ async function iniciar() {
   } catch (error) {
     console.error("No se pudo abrir la revista:", error);
     $("cargando").hidden = true;
+    $("lector").hidden = true;
+    $("miniaturas").hidden = true;
+    $("acciones-pagina").hidden = true;
+    $("abrir-indice").hidden = true;
     $("fallo-total").hidden = false;
   }
 }
