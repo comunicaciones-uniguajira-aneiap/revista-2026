@@ -6,6 +6,7 @@ import { parseHash, formatHash } from "./routing.js";
 import { seccionDePagina, validarSecciones } from "./secciones.js";
 import { planPrecarga } from "./precarga.js";
 import { puntuar, perfilesGanadores } from "./quiz.js";
+import { dibujarTarjeta, compartirTarjeta } from "./tarjeta.js";
 import { COLORES } from "./config.js";
 
 // A4 vertical: la proporcion de la revista. StPageFlip necesita una medida
@@ -535,6 +536,18 @@ function atenderHash() {
   }
 }
 
+/** Mensaje breve al pie de la pantalla. */
+function avisar(mensaje) {
+  const aviso = $("aviso-copia");
+  aviso.textContent = mensaje;
+  aviso.hidden = false;
+  clearTimeout(avisar.reloj);
+  avisar.reloj = setTimeout(() => {
+    aviso.hidden = true;
+    aviso.textContent = "";
+  }, 5000);
+}
+
 /** Copia la direccion actual, con su hash, para pegarla donde sea. */
 async function copiarEnlace() {
   const aviso = $("aviso-copia");
@@ -730,6 +743,37 @@ function pintarResultado() {
   const acciones = document.createElement("div");
   acciones.className = "resultado__acciones";
 
+  const compartir = document.createElement("button");
+  compartir.type = "button";
+  compartir.className = "boton";
+  const rotuloCompartir = "Compartir en historias";
+  compartir.textContent = rotuloCompartir;
+  compartir.addEventListener("click", async () => {
+    compartir.disabled = true;
+    compartir.textContent = "Generando…";
+    try {
+      const lienzo = document.createElement("canvas");
+      const blob = await dibujarTarjeta(lienzo, perfiles[0]);
+      const nombre = `aneiapo-${perfiles[0].titulo
+        .toLowerCase()
+        .replace(/[^a-z]+/g, "-")
+        .replace(/^-|-$/g, "")}.png`;
+      const resultado = await compartirTarjeta(blob, nombre);
+      if (resultado === "descargado") {
+        avisar("Imagen descargada. En el celular, mantén presionada la imagen para guardarla.");
+      }
+    } catch (error) {
+      console.error("No se pudo generar la tarjeta:", error);
+      avisar("No se pudo generar la imagen. Inténtalo de nuevo.");
+    } finally {
+      // Pase lo que pase —compartida, descargada o cancelada— el boton
+      // vuelve a quedar utilizable: nunca se queda en "Generando…".
+      compartir.disabled = false;
+      compartir.textContent = rotuloCompartir;
+    }
+  });
+  acciones.append(compartir);
+
   const repetir = document.createElement("button");
   repetir.type = "button";
   repetir.className = "boton boton--secundario";
@@ -888,6 +932,11 @@ async function iniciar() {
       abrirTest,
       cerrarTest,
       testAbierto: testEstaAbierto,
+      tarjetaDe: async (letra) => {
+        const datos = await cargarDatosTest();
+        const perfil = datos.perfiles.find((p) => p.letra === letra);
+        return dibujarTarjeta(document.createElement("canvas"), perfil);
+      },
       responderTest: (letras) => {
         for (const letra of letras) responder(letra);
       },

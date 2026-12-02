@@ -4,7 +4,13 @@
 // el sitio no obliga a tocar este archivo. La unica direccion escrita a mano
 // del proyecto esta en las metaetiquetas og: de index.html, porque los
 // rastreadores no ejecutan JavaScript.
-export const SITE_URL = new URL(".", window.location.href).href;
+//
+// Es una funcion y no una constante para que el modulo se pueda importar
+// tambien fuera del navegador (las pruebas corren en Node, sin window).
+export function urlDelSitio() {
+  if (typeof window === "undefined") return "";
+  return new URL(".", window.location.href).href;
+}
 
 // Paleta principal — MIC pag. 12. Los mismos valores que las variables CSS.
 export const COLORES = {
