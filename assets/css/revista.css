@@ -122,8 +122,12 @@ h1 {
 .barra {
   flex: 0 0 auto;
   display: flex;
+  /* Sin wrap, en un telefono los botones de la derecha se salen de la
+     pantalla y, como el cuerpo no tiene desplazamiento, quedan inalcanzables.
+     Con wrap, en el peor caso la barra crece una fila. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   padding: 8px 16px;
   border-bottom: 1px solid #e6e6e6;
 }
@@ -138,6 +142,7 @@ h1 {
 
 .barra__titulo {
   margin: 0;
+  min-width: 0;
   font-family: var(--fuente-titulos);
   font-weight: 800;
   font-size: 1.75rem;
@@ -232,10 +237,11 @@ h1 {
   border: 0;
   border-radius: 999px;
   cursor: pointer;
-  /* Blanco sobre rosado flamenco: 3,3:1, permitido solo en rotulos en
-     negrilla de 24 px o mas (MIC pag. 15). */
   background: var(--rosado-flamenco);
-  color: var(--blanco);
+  /* Negro y no blanco: el blanco sobre rosado flamenco da 3,3:1 y el MIC
+     solo lo permite en rotulos en negrilla de 24 px o mas (pag. 15). Estos
+     botones son de 14-16 px. En negro son 6,3:1. */
+  color: var(--negro);
 }
 
 .paso {
@@ -338,9 +344,12 @@ h1 {
 /* ---- Celular: una pagina, controles mas compactos ---------------------- */
 
 @media (max-width: 1023px) {
+  /* El hueco de los logos esta vacio: reservar 120 px de alto en un telefono
+     gasta el 14 % de la pantalla a cambio de nada. Cuando lleguen los
+     archivos oficiales habra que decidir como se muestran en movil; hasta
+     entonces el hueco no ocupa sitio aqui. */
   .bloque-logos {
-    min-height: 120px;
-    min-width: 180px;
+    display: none;
   }
 
   .barra__titulo {
@@ -616,12 +625,20 @@ h1 {
 }
 
 @media (max-width: 1023px) {
-  /* En celular la barra se queda con el indice; copiar y PDF viven dentro
-     del panel para no comerse el ancho. */
   .boton--barra {
     padding: 8px 10px;
     font-size: 0.8125rem;
   }
+}
+
+/* "Copiar enlace" vive dentro del panel del indice, no en la barra: es la
+   accion menos frecuente y la de rotulo mas largo. */
+.panel__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #e6e6e6;
 }
 
 /* ---- Test de personalidad ---------------------------------------------- */
@@ -938,4 +955,37 @@ h1 {
   .cargando__pulso {
     width: 100%;
   }
+}
+
+/* Aviso y espera dentro del zoom: la imagen `lg` pesa 3-4 veces mas que la de
+   hojeo, asi que es la que mas probablemente tarde o falle. Sin esto, en una
+   conexion lenta el gesto parece roto y un archivo que falta deja un
+   rectangulo negro mudo. */
+.zoom__espera,
+.zoom__aviso {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.zoom__espera {
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--negro);
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+}
+
+.zoom__aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--blanco);
+  color: var(--negro);
 }

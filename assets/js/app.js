@@ -75,7 +75,10 @@ function crearHoja(pagina) {
   const img = document.createElement("img");
   img.className = "hoja__img";
   img.alt = textoAlternativo(pagina);
-  img.loading = pagina <= 3 ? "eager" : "lazy";
+  // Todas diferidas: en doble pagina solo la portada esta a la vista, asi que
+  // pedir las paginas 2 y 3 de entrada son ~140 KB en hojas que nadie mira.
+  // La portada ya va precargada desde index.html.
+  img.loading = "lazy";
   img.decoding = "async";
   img.draggable = false;
   img.src = rutaPagina("sm", pagina);
@@ -207,10 +210,33 @@ function construirMiniaturas() {
  * revista entre entera en la ventana —sin desplazamiento, que es lo que mata
  * la sensacion de hojear— hay que ir al reves: partir del alto disponible.
  */
+let midiendo = false;
+let medicionPedida = 0;
+
+/** Agrupa las mediciones en un solo cuadro: el resize se dispara en rafagas. */
+function pedirMedida() {
+  cancelAnimationFrame(medicionPedida);
+  medicionPedida = requestAnimationFrame(ajustarMedidas);
+}
+
 function ajustarMedidas() {
   const lector = $("lector");
   const libro = $("libro");
   if (!lector || !estado.libro) return;
+  // Con el test abierto el lector esta oculto y mide 0: medir ahi da un ancho
+  // minimo absurdo y mueve un libro que nadie ve.
+  if (lector.hidden) return;
+  // update() puede cambiar la orientacion, que vuelve a llamar aqui.
+  if (midiendo) return;
+  midiendo = true;
+  try {
+    medir(lector, libro);
+  } finally {
+    midiendo = false;
+  }
+}
+
+function medir(lector, libro) {
 
   const dobles = window.innerWidth >= ANCHO_DOBLE_PAGINA ? 2 : 1;
   const estilo = getComputedStyle(lector);
@@ -273,11 +299,15 @@ function actualizarZoomContador() {
   $("zoom-contador").textContent = `${zoom.pagina} / ${estado.total}`;
 }
 
-function mostrarPaginaEnZoom(pagina) {
+function mostrarPaginaEnZoom(pagina, { cortarCache = false } = {}) {
   zoom.pagina = Math.min(Math.max(pagina, 1), estado.total);
   const img = $("zoom-img");
+  const ruta = rutaPagina("lg", zoom.pagina);
+
+  $("zoom-aviso").hidden = true;
+  $("zoom-espera").hidden = false;
   img.alt = textoAlternativo(zoom.pagina);
-  img.src = rutaPagina("lg", zoom.pagina);
+  img.src = cortarCache ? `${ruta}?reintento=${Date.now()}` : ruta;
   zoom.panzoom?.reset({ animate: false });
   actualizarZoomContador();
 }
@@ -317,9 +347,13 @@ function abrirZoom(pagina) {
 }
 
 function cerrarZoom() {
+  const ultima = zoom.pagina;
   $("zoom").hidden = true;
   $("zoom-img").removeAttribute("src");
   zoom.abridor?.focus?.();
+  // En celular el zoom ES el modo de lectura: si alguien avanza de la 10 a la
+  // 35 ahi dentro, la revista tiene que quedarse donde el lector se quedo.
+  if (ultima && ultima !== estado.pagina) irA(ultima);
 }
 
 function conectarZoom() {
@@ -334,6 +368,23 @@ function conectarZoom() {
   });
 
   $("zoom-cerrar").addEventListener("click", cerrarZoom);
+
+  // La imagen `lg` pesa 3-4 veces mas que la de hojeo: es la que mas puede
+  // tardar o fallar, y sin aviso el zoom se ve como un rectangulo negro mudo.
+  img.addEventListener("load", () => {
+    $("zoom-espera").hidden = true;
+    $("zoom-aviso").hidden = true;
+    img.hidden = false;
+  });
+  img.addEventListener("error", () => {
+    $("zoom-espera").hidden = true;
+    $("zoom-aviso").hidden = false;
+    img.hidden = true;
+  });
+  $("zoom-reintentar").addEventListener("click", () => {
+    img.hidden = false;
+    mostrarPaginaEnZoom(zoom.pagina, { cortarCache: true });
+  });
   $("zoom-anterior").addEventListener("click", () =>
     mostrarPaginaEnZoom(zoom.pagina - 1),
   );
@@ -535,7 +586,7 @@ function atenderHash() {
     if (!testEstaAbierto()) abrirTest();
     return;
   }
-  if (testEstaAbierto()) cerrarTest();
+  if (testEstaAbierto()) cerrarTest({ desdeHash: true });
   if (destino.pagina !== estado.pagina) {
     irA(destino.pagina);
   }
@@ -602,6 +653,8 @@ async function abrirTest() {
   $("lector").hidden = true;
   $("contador").hidden = true;
   $("miniaturas").hidden = true;
+  // Si se queda visible encima del test, tocarlo reinicia las respuestas.
+  $("hacer-test").hidden = true;
   $("test").hidden = false;
 
   $("test-titulo").textContent = prueba.datos.titulo;
@@ -611,12 +664,25 @@ async function abrirTest() {
   pintarPregunta();
 }
 
-function cerrarTest() {
+/**
+ * @param {{desdeHash?: boolean}} [opciones] cuando el cierre lo provoca el
+ *   boton "atras" del navegador, el hash YA es el correcto: empujar otra
+ *   entrada se come la pulsacion siguiente y hay que darle a atras dos veces.
+ */
+function cerrarTest({ desdeHash = false } = {}) {
   $("test").hidden = true;
   $("lector").hidden = false;
   $("contador").hidden = false;
   $("miniaturas").hidden = false;
-  history.pushState(null, "", formatHash({ vista: "revista", pagina: estado.pagina }));
+
+  if (!desdeHash) {
+    history.pushState(
+      null,
+      "",
+      formatHash({ vista: "revista", pagina: estado.pagina }),
+    );
+  }
+  actualizarBotonTest();
   ajustarMedidas();
 }
 
@@ -748,34 +814,68 @@ function pintarResultado() {
   const acciones = document.createElement("div");
   acciones.className = "resultado__acciones";
 
+  const nombreTarjeta = `aneiapo-${perfiles[0].titulo
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z]+/g, "-")
+    .replace(/^-|-$/g, "")}.png`;
+
+  // La tarjeta se dibuja en cuanto aparece el resultado, no al pulsar.
+  // Safari exige que navigator.share() se llame con la activacion del gesto
+  // todavia viva, y esperar a `document.fonts.ready` y al codificado del PNG
+  // la consume: el usuario de iPhone acabaria con una descarga en vez del
+  // menu de Instagram, que es justo lo que esta funcion existe para dar.
+  let tarjetaLista = null;
+  const tarjetaEnCurso = dibujarTarjeta(document.createElement("canvas"), perfiles[0])
+    .then((blob) => {
+      tarjetaLista = blob;
+      return blob;
+    })
+    .catch((error) => {
+      console.error("No se pudo generar la tarjeta:", error);
+      return null;
+    });
+
   const compartir = document.createElement("button");
   compartir.type = "button";
   compartir.className = "boton";
   const rotuloCompartir = "Compartir en historias";
   compartir.textContent = rotuloCompartir;
-  compartir.addEventListener("click", async () => {
+
+  const entregar = (resultado) => {
+    if (resultado === "descargado") {
+      avisar(
+        "Imagen descargada. En el celular, mantén presionada la imagen para guardarla.",
+      );
+    }
+    compartir.disabled = false;
+    compartir.textContent = rotuloCompartir;
+  };
+
+  compartir.addEventListener("click", () => {
+    if (tarjetaLista) {
+      // Sin `await` por delante: la llamada a share() conserva el gesto.
+      compartirTarjeta(tarjetaLista, nombreTarjeta).then(entregar, (error) => {
+        console.error("No se pudo compartir la tarjeta:", error);
+        avisar("No se pudo compartir la imagen. Inténtalo de nuevo.");
+        entregar();
+      });
+      return;
+    }
+
+    // Todavia se esta dibujando: se espera, y si el menu de compartir ya no
+    // acepta la llamada, compartirTarjeta cae a la descarga.
     compartir.disabled = true;
     compartir.textContent = "Generando…";
-    try {
-      const lienzo = document.createElement("canvas");
-      const blob = await dibujarTarjeta(lienzo, perfiles[0]);
-      const nombre = `aneiapo-${perfiles[0].titulo
-        .toLowerCase()
-        .replace(/[^a-z]+/g, "-")
-        .replace(/^-|-$/g, "")}.png`;
-      const resultado = await compartirTarjeta(blob, nombre);
-      if (resultado === "descargado") {
-        avisar("Imagen descargada. En el celular, mantén presionada la imagen para guardarla.");
+    tarjetaEnCurso.then(async (blob) => {
+      if (!blob) {
+        avisar("No se pudo generar la imagen. Inténtalo de nuevo.");
+        entregar();
+        return;
       }
-    } catch (error) {
-      console.error("No se pudo generar la tarjeta:", error);
-      avisar("No se pudo generar la imagen. Inténtalo de nuevo.");
-    } finally {
-      // Pase lo que pase —compartida, descargada o cancelada— el boton
-      // vuelve a quedar utilizable: nunca se queda en "Generando…".
-      compartir.disabled = false;
-      compartir.textContent = rotuloCompartir;
-    }
+      entregar(await compartirTarjeta(blob, nombreTarjeta));
+    });
   });
   acciones.append(compartir);
 
@@ -796,13 +896,22 @@ function pintarResultado() {
 
 /** Boton "Hacer el test aqui", visible al llegar a las paginas del test. */
 function actualizarBotonTest() {
+  if (testEstaAbierto()) {
+    $("hacer-test").hidden = true;
+    return;
+  }
   const seccion = seccionDePagina(estado.secciones, estado.pagina);
   $("hacer-test").hidden = seccion?.id !== "test";
 }
 
 function conectarControles() {
   $("copiar-enlace").addEventListener("click", copiarEnlace);
-  $("hacer-test").addEventListener("click", abrirTest);
+  $("hacer-test").addEventListener("click", () => {
+    abrirTest().catch((error) => {
+      console.error("No se pudo abrir el test:", error);
+      avisar("No se pudo abrir el test. Inténtalo de nuevo.");
+    });
+  });
   $("test-volver").addEventListener("click", cerrarTest);
   $("anterior").addEventListener("click", () => estado.libro.flipPrev());
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
@@ -816,6 +925,10 @@ function conectarControles() {
       if (evento.key === "Escape") cerrarIndice();
       return;
     }
+
+    // Con el test abierto las flechas no deben mover el libro de atras: eso
+    // reescribia el hash a #p=69 en mitad de una pregunta.
+    if (testEstaAbierto()) return;
 
     if (zoomEstaAbierto()) {
       if (evento.key === "Escape") cerrarZoom();
@@ -845,8 +958,8 @@ function conectarControles() {
     { passive: true },
   );
 
-  window.addEventListener("resize", ajustarMedidas);
-  window.addEventListener("orientationchange", ajustarMedidas);
+  window.addEventListener("resize", pedirMedida);
+  window.addEventListener("orientationchange", pedirMedida);
 }
 
 function montarLibro() {
@@ -882,22 +995,31 @@ function montarLibro() {
       estado.solicitada = null;
     });
   }
-  libro.on("changeOrientation", ajustarMedidas);
+  libro.on("changeOrientation", pedirMedida);
 
   return libro;
 }
 
 async function iniciar() {
   try {
-    const [manifiesto, secciones] = await Promise.all([
-      leerJSON("data/paginas.json"),
-      leerJSON("data/secciones.json"),
-    ]);
-
+    // Solo paginas.json es imprescindible. secciones.json es opcional por
+    // diseno —el indice ya sabe degradarse— y ademas es el archivo que el
+    // README invita a editar a la proxima junta: un error de edicion ahi no
+    // puede dejar la revista entera sin abrir.
+    const manifiesto = await leerJSON("data/paginas.json");
     estado.total = manifiesto.total;
-    estado.secciones = secciones;
 
-    const errores = validarSecciones(secciones, estado.total);
+    let secciones = [];
+    let errores = [];
+    try {
+      secciones = await leerJSON("data/secciones.json");
+      errores = validarSecciones(secciones, estado.total);
+    } catch (error) {
+      console.warn("No se pudo leer data/secciones.json:", error);
+      errores = ["No se pudo leer el archivo de secciones."];
+      secciones = [];
+    }
+    estado.secciones = secciones;
     if (errores.length > 0) {
       console.warn("data/secciones.json tiene problemas:", errores);
     }

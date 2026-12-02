@@ -166,6 +166,20 @@ pegar el enlace no sale la portada. **Si algún día el sitio se mueve, hay que
 cambiarlas ahí** — y ten en cuenta que todos los enlaces que ya estén
 circulando dejarán de funcionar.
 
+## Si alguna vez mueves el sitio
+
+La dirección está escrita a mano en **tres** sitios. Si cambia la cuenta, el
+nombre del repositorio o se añade un dominio propio, hay que tocar los tres:
+
+| Archivo | Qué cambiar |
+|---|---|
+| `index.html` | `og:url` |
+| `index.html` | `og:image` |
+| `404.html` | la constante `BASE` y el enlace «Abre la revista» |
+
+Después corre `node --test "tests/*.test.js"`: hay pruebas que comprueban que
+los tres coinciden y que ninguno quedó apuntando a `localhost`.
+
 ## Publicar un cambio
 
 ```
@@ -186,6 +200,18 @@ no lo listen. Las vistas previas al compartir siguen funcionando.
 Si algún día la junta decide que sí quiere que aparezca en buscadores: borra
 `robots.txt` y la línea `<meta name="robots" content="noindex, nofollow" />`.
 Piénsalo despacio, porque al revés ya no hay vuelta atrás real.
+
+**Una advertencia sobre `robots.txt`:** los buscadores solo leen ese archivo en
+la raíz del dominio, es decir en
+`https://comunicaciones-uniguajira-aneiap.github.io/robots.txt`, no en el de
+esta carpeta. Como la revista vive en un subdirectorio, **el `robots.txt` de
+aquí no hace nada**. Lo que sí funciona, y es el control más fuerte de los dos,
+es la etiqueta `<meta name="robots" content="noindex, nofollow" />` de
+`index.html`: esa no se toca.
+
+Si quieres también el `robots.txt`, hay que crear un repositorio aparte llamado
+`comunicaciones-uniguajira-aneiap.github.io` con un `robots.txt` en su raíz que
+diga `Disallow: /revista-2026/`. No es imprescindible.
 
 ## Pasar el repositorio a la junta siguiente
 

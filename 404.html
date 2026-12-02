@@ -6,15 +6,21 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>Revista Capitular Tejidos 2026 · ANEIAP UNIGUAJIRA</title>
     <script>
-      // Un enlace mal copiado no debe terminar en el 404 de GitHub: se vuelve
-      // a la revista conservando el hash, que es donde vive la pagina pedida.
-      location.replace("/" + location.hash);
+      // La revista NO cuelga de la raiz del dominio: en GitHub Pages vive en
+      // /revista-2026/. Redirigir a "/" llevaria al 404 del propio GitHub,
+      // justo lo contrario de lo que hace falta aqui.
+      //
+      // Este es uno de los TRES sitios con la direccion escrita a mano (los
+      // otros dos son og:url y og:image en index.html). Si el sitio se mueve,
+      // hay que cambiarlos los tres. La lista esta en el README.
+      var BASE = "/revista-2026/";
+      location.replace(BASE + location.hash);
     </script>
   </head>
   <body>
     <p>
       Esta dirección no existe.
-      <a href="/">Abre la revista</a>.
+      <a href="/revista-2026/">Abre la revista</a>.
     </p>
   </body>
 </html>

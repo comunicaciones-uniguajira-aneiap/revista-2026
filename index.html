@@ -53,14 +53,6 @@
       <p class="barra__titulo">Tejidos <span>2026</span></p>
 
       <div class="barra__acciones">
-        <button
-          class="boton boton--barra boton--secundario"
-          id="copiar-enlace"
-          type="button"
-        >
-          <span aria-hidden="true">🔗</span> Copiar enlace
-        </button>
-
         <a
           class="boton boton--barra boton--secundario"
           id="descargar-pdf"
@@ -204,6 +196,16 @@
             </button>
           </div>
           <ul class="panel__lista" id="indice-lista"></ul>
+
+          <div class="panel__acciones">
+            <button
+              class="boton boton--secundario"
+              id="copiar-enlace"
+              type="button"
+            >
+              <span aria-hidden="true">🔗</span> Copiar enlace
+            </button>
+          </div>
         </div>
       </div>
 
@@ -217,6 +219,15 @@
       >
         <div class="zoom__lienzo" id="zoom-lienzo">
           <img class="zoom__img" id="zoom-img" alt="" draggable="false" />
+
+          <p class="zoom__espera" id="zoom-espera" hidden>Cargando la página…</p>
+
+          <div class="zoom__aviso" id="zoom-aviso" hidden>
+            <p class="hoja__aviso-texto">No se pudo cargar esta página.</p>
+            <button class="boton" id="zoom-reintentar" type="button">
+              Reintentar
+            </button>
+          </div>
         </div>
 
         <div class="zoom__controles">
