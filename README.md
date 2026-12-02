@@ -4,6 +4,24 @@ Sitio web donde se hojea la Revista Capitular 2026. Es un sitio **estático**: n
 hay servidor ni base de datos. Para publicar un cambio basta editar un archivo y
 subirlo.
 
+> **Antes de compartir el enlace:** falta publicarlo y poner la dirección
+> definitiva. Ve a [Publicar por primera vez](#publicar-por-primera-vez).
+
+## Qué hay en cada carpeta
+
+| Carpeta o archivo | Qué es |
+|---|---|
+| `index.html` | La página. Aquí están el texto de la interfaz y las etiquetas de vista previa. |
+| `assets/img/` | Las 73 páginas de la revista en tres tamaños. **Generadas**, no se editan a mano. |
+| `assets/css/revista.css` | Colores, tipografías y maquetación. |
+| `assets/js/` | El código. `app.js` es el que mueve la página; los demás son piezas sueltas. |
+| `assets/brand/` | Logos y figuras del tejido wayuu. |
+| `data/secciones.json` | Las secciones del índice y en qué páginas empieza y termina cada una. |
+| `data/test.json` | Las preguntas y los resultados del test de personalidad. |
+| `Revista-Tejidos-2026.pdf` | La revista completa, para descargar. |
+| `tools/` | El generador de imágenes. Solo se usa si cambia el PDF. |
+| `tests/` | Pruebas automáticas. No afectan al sitio publicado. |
+
 ## Ver el sitio en tu computador
 
 ```
@@ -79,3 +97,113 @@ iguales al ancho de la «A» de ANEIAP, sobre forma blanca.
   rosado flamenco 6,3:1 y sobre verde primavera 5,5:1; blanco sobre rosado
   flamenco 3,3:1, solo en rótulos en negrilla.
 - Ni azul rey `#0D62AE` ni azul noche `#0B1D49` aparecen en ninguna regla.
+
+## Cambiar un texto de la interfaz
+
+Los textos que no salen de la revista (botones, títulos, avisos) están en
+`index.html` y en `assets/js/app.js`. Las preguntas y los resultados del test
+están en `data/test.json`, que se puede editar sin tocar código.
+
+## Si llega una edición corregida de la revista
+
+Las imágenes se generan del PDF con un script. Una sola vez hay que instalar
+lo que necesita:
+
+```
+pip install -r tools/requirements.txt
+```
+
+Y cada vez que cambie el PDF:
+
+```
+python tools/build_images.py --pdf ruta/al/Revista.pdf
+```
+
+El script vuelve a crear las 73 páginas en los tres tamaños, la imagen de
+vista previa y la copia del PDF para descargar, y actualiza
+`data/paginas.json`. Se puede correr las veces que haga falta: siempre da el
+mismo resultado.
+
+**Si cambia el número de páginas**, hay que revisar `data/secciones.json` a
+mano: los números `desde` y `hasta` de cada sección tienen que seguir
+cuadrando. `data/paginas.json` se actualiza solo. Para comprobar que quedó
+bien:
+
+```
+node --test "tests/*.test.js"
+```
+
+Si alguna sección no cuadra, la prueba falla y además el sitio lo avisa: el
+índice se degrada a una lista de páginas en vez de llevar a sitios
+equivocados.
+
+## Publicar por primera vez
+
+1. Entra a GitHub con la cuenta **del capítulo** (no una personal: el sitio
+   tiene que poder pasar a la junta siguiente).
+2. Crea un repositorio llamado `revista-2026`, público.
+3. Sube esta carpeta:
+
+   ```
+   git remote add origin https://github.com/<cuenta>/revista-2026.git
+   git push -u origin main
+   ```
+
+4. En el repositorio, entra en **Settings → Pages** y elige la rama `main` y
+   la carpeta raíz (`/`).
+5. GitHub te dará una dirección como
+   `https://<cuenta>.github.io/revista-2026/`.
+6. **Abre `index.html` y pon esa dirección** en las dos etiquetas que ahora
+   dicen `http://localhost:8000`:
+
+   ```html
+   <meta property="og:url" content="https://<cuenta>.github.io/revista-2026/" />
+   <meta property="og:image" content="https://<cuenta>.github.io/revista-2026/assets/og/portada-og.png" />
+   ```
+
+   Son el **único** sitio del proyecto donde la dirección está escrita a mano.
+   Hacen falta porque WhatsApp y Facebook no ejecutan JavaScript: sin ellas,
+   al pegar el enlace no sale la portada.
+7. Vuelve a subir el cambio y comprueba que al pegar el enlace en WhatsApp
+   aparece la tarjeta con la portada.
+
+**No compartas el enlace antes del paso 6.** Si el sitio se mueve después,
+todos los enlaces que ya estén circulando dejan de funcionar y WhatsApp
+conserva la vista previa vieja durante días.
+
+## Publicar un cambio
+
+```
+git add -A
+git commit -m "describe el cambio"
+git push
+```
+
+GitHub Pages lo publica solo en un minuto o dos.
+
+## Por qué el sitio no aparece en Google
+
+A propósito. La revista lleva nombres y fotos de asociados, y que queden
+indexados es prácticamente irreversible. El sitio se abre con el enlace, pero
+`robots.txt` y la etiqueta `noindex` de `index.html` piden a los buscadores que
+no lo listen. Las vistas previas al compartir siguen funcionando.
+
+Si algún día la junta decide que sí quiere que aparezca en buscadores: borra
+`robots.txt` y la línea `<meta name="robots" content="noindex, nofollow" />`.
+Piénsalo despacio, porque al revés ya no hay vuelta atrás real.
+
+## Pasar el repositorio a la junta siguiente
+
+En **Settings → General → Transfer ownership**, o añadiendo a la nueva junta
+como administradores en **Settings → Collaborators**. El sitio no se mueve y
+la dirección no cambia.
+
+## Pruebas
+
+```
+node --test "tests/*.test.js"    # rutas, secciones, test de personalidad, tarjeta
+python -m pytest tools/          # generador de imágenes
+```
+
+No hacen falta para publicar, pero si vas a cambiar código, córrelas antes y
+después.
