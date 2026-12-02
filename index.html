@@ -7,6 +7,32 @@
          nombres y fotos de asociados. Ver §7.6 del documento de diseno. -->
     <meta name="robots" content="noindex, nofollow" />
     <title>Revista Capitular Tejidos 2026 · ANEIAP UNIGUAJIRA</title>
+    <meta
+      name="description"
+      content="Personas, historias y proyectos que se entrelazan. 73 páginas del año 2026 del Capítulo ANEIAP UNIGUAJIRA."
+    />
+
+    <!-- Vista previa al compartir (WhatsApp, Instagram, correo).
+         OJO: estas URL son absolutas y estan escritas a mano porque los
+         rastreadores no ejecutan JavaScript. Son el UNICO sitio del proyecto
+         con la direccion escrita; al publicar hay que cambiarlas aqui.
+         El noindex de arriba no las afecta: las tarjetas se siguen generando. -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Revista Capitular Tejidos 2026 · ANEIAP UNIGUAJIRA"
+    />
+    <meta
+      property="og:description"
+      content="Personas, historias y proyectos que se entrelazan. 73 páginas del año 2026 del Capítulo ANEIAP UNIGUAJIRA."
+    />
+    <meta property="og:url" content="http://localhost:8000/" />
+    <meta property="og:image" content="http://localhost:8000/assets/og/portada-og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="es_CO" />
+    <meta name="twitter:card" content="summary_large_image" />
+
     <link rel="stylesheet" href="assets/css/revista.css" />
     <link
       rel="preload"
@@ -27,6 +53,23 @@
       <p class="barra__titulo">Tejidos <span>2026</span></p>
 
       <div class="barra__acciones">
+        <button
+          class="boton boton--barra boton--secundario"
+          id="copiar-enlace"
+          type="button"
+        >
+          <span aria-hidden="true">🔗</span> Copiar enlace
+        </button>
+
+        <a
+          class="boton boton--barra boton--secundario"
+          id="descargar-pdf"
+          href="Revista-Tejidos-2026.pdf"
+          download
+        >
+          <span aria-hidden="true">⤓</span> PDF (17 MB)
+        </a>
+
         <button
           class="boton boton--barra"
           id="abrir-indice"
@@ -145,6 +188,8 @@
         <a href="Revista-Tejidos-2026.pdf" download>Descárgala en PDF</a>.
       </p>
     </main>
+
+    <p class="aviso-copia" id="aviso-copia" role="status" aria-live="polite" hidden></p>
 
     <footer class="pie">
       <p class="lema">

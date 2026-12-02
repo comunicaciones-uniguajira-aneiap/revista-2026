@@ -1,9 +1,10 @@
 // Configuracion del sitio de la Revista Capitular "Tejidos" 2026.
-// Este es el UNICO lugar donde aparece la URL del sitio.
 
-// FASE 0: reemplazar por la URL definitiva de GitHub Pages
-// (debe terminar en barra, p. ej. "https://<cuenta>.github.io/revista-2026/")
-export const SITE_URL = "http://localhost:8000/";
+// La URL del sitio se deduce de donde esta servida la pagina, asi que mover
+// el sitio no obliga a tocar este archivo. La unica direccion escrita a mano
+// del proyecto esta en las metaetiquetas og: de index.html, porque los
+// rastreadores no ejecutan JavaScript.
+export const SITE_URL = new URL(".", window.location.href).href;
 
 // Paleta principal — MIC pag. 12. Los mismos valores que las variables CSS.
 export const COLORES = {

@@ -526,7 +526,32 @@ function atenderHash() {
   }
 }
 
+/** Copia la direccion actual, con su hash, para pegarla donde sea. */
+async function copiarEnlace() {
+  const aviso = $("aviso-copia");
+  const enlace = window.location.href;
+  try {
+    await navigator.clipboard.writeText(enlace);
+    aviso.textContent = "Enlace copiado";
+  } catch {
+    // Sin permiso de portapapeles: se deja seleccionado para copiar a mano.
+    const campo = document.createElement("input");
+    campo.value = enlace;
+    campo.className = "campo-respaldo";
+    aviso.textContent = "Copia el enlace: ";
+    aviso.append(campo);
+    campo.select();
+  }
+  aviso.hidden = false;
+  clearTimeout(copiarEnlace.reloj);
+  copiarEnlace.reloj = setTimeout(() => {
+    aviso.hidden = true;
+    aviso.textContent = "";
+  }, 4000);
+}
+
 function conectarControles() {
+  $("copiar-enlace").addEventListener("click", copiarEnlace);
   $("anterior").addEventListener("click", () => estado.libro.flipPrev());
   $("siguiente").addEventListener("click", () => estado.libro.flipNext());
 

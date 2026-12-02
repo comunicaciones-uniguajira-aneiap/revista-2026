@@ -586,3 +586,49 @@ h1 {
   border-bottom: 2px solid var(--rosado-flamenco);
   font-size: 0.875rem;
 }
+
+/* ---- Acciones de la barra ---------------------------------------------- */
+
+.boton--secundario {
+  background: var(--azul-mar);
+  /* Sobre azul mar el texto va en negro: el blanco no cumple contraste
+     (MIC pag. 15). */
+  color: var(--negro);
+  text-decoration: none;
+}
+
+.aviso-copia {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 95;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--negro);
+  color: var(--blanco);
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 0.9375rem;
+}
+
+.aviso-copia[hidden] {
+  display: none;
+}
+
+.campo-respaldo {
+  margin-left: 8px;
+  padding: 4px 8px;
+  font-family: var(--fuente-texto);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 1023px) {
+  /* En celular la barra se queda con el indice; copiar y PDF viven dentro
+     del panel para no comerse el ancho. */
+  .boton--barra {
+    padding: 8px 10px;
+    font-size: 0.8125rem;
+  }
+}
