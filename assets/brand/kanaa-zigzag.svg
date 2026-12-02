@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- PROVISIONAL: reemplazar por la figura oficial de la carpeta MIC CAPITULAR.
+     Cenefa en zigzag (MIC pag. 21). Dibujo geometrico propio. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="24" viewBox="0 0 64 24">
+  <path d="M0 18 L16 6 L32 18 L48 6 L64 18" fill="none" stroke="#13B0BE" stroke-width="6" stroke-linecap="square" />
+</svg>

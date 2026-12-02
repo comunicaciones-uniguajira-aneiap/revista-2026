@@ -805,3 +805,42 @@ h1 {
   margin: 0 auto 12px;
   display: block;
 }
+
+/* ---- Tejido wayuu ------------------------------------------------------ */
+/*
+   MIC pags. 19-22. Un solo color de tejido por vista: aqui, azul mar.
+   Trama entre 15 % y 25 % de opacidad; cenefa en UN borde, al 100 %.
+   Las figuras se repiten, nunca se estiran: background-size fija su tamano
+   en pixeles y background-repeat las repite.
+*/
+
+/* La trama va en una capa propia detras de las paginas: asi su opacidad del
+   15 % no se hereda al contenido. */
+.lector::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.15;
+  background-image: url("../brand/kanaa-antajirasu.svg");
+  background-repeat: repeat;
+  background-size: 120px 120px;
+}
+
+.lector > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Cenefa: una sola, pegada al borde inferior de la pagina. */
+.pie {
+  border-top: 32px solid transparent;
+  border-image: url("../brand/kanaa-siwottouya.svg") 32 repeat;
+}
+
+@media (max-width: 1023px) {
+  .lector::before {
+    background-size: 90px 90px;
+  }
+}
