@@ -1,0 +1,13 @@
+[
+  { "id": "portada",         "titulo": "Portada",                        "desde": 1,  "hasta": 1 },
+  { "id": "editorial",       "titulo": "Editorial",                      "desde": 2,  "hasta": 3 },
+  { "id": "junta",           "titulo": "Presentación de la Junta",       "desde": 4,  "hasta": 14 },
+  { "id": "innovacion",      "titulo": "Innovación y Proyección",        "desde": 15, "hasta": 22 },
+  { "id": "radio",           "titulo": "Nuestra voz — Programa radial",  "desde": 23, "hasta": 24 },
+  { "id": "experiencias",    "titulo": "Experiencias y Vivencias",       "desde": 25, "hasta": 31 },
+  { "id": "academico",       "titulo": "Académicas y Ambientales",       "desde": 32, "hasta": 35 },
+  { "id": "reconocimientos", "titulo": "Reconocimientos",                "desde": 36, "hasta": 54 },
+  { "id": "actividades",     "titulo": "Actividades del año",            "desde": 55, "hasta": 67 },
+  { "id": "test",            "titulo": "¿Qué tipo de ANEIAPo eres?",     "desde": 68, "hasta": 70 },
+  { "id": "bloopers",        "titulo": "Bloopers",                       "desde": 71, "hasta": 73 }
+]

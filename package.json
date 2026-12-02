@@ -1,0 +1,9 @@
+{
+  "name": "revista-tejidos-2026",
+  "private": true,
+  "type": "module",
+  "description": "Sitio de la Revista Capitular Tejidos 2026 - Capitulo ANEIAP UNIGUAJIRA. Sin dependencias: este archivo solo le dice a Node que los .js son modulos ES, para poder correr las pruebas con 'node --test tests/'.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}
