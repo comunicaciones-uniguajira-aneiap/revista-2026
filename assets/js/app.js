@@ -21,6 +21,10 @@ const ANCHO_DOBLE_PAGINA = 1024;
 // para que quepa entero en la ventana sin que haya que desplazarse.
 const PROPORCION_A4 = BASE_ALTO / BASE_ANCHO;
 
+// Duracion del volteo. Quien pide menos movimiento recibe un cambio seco.
+const VOLTEO_MS = 700;
+const VOLTEO_MS_SIN_MOVIMIENTO = 1;
+
 // Espacio que dejan las flechas de paso a cada lado. En celular van encima
 // de la pagina (ver revista.css), asi que casi no restan ancho.
 const ESPACIO_FLECHAS_ESCRITORIO = 120;
@@ -341,8 +345,9 @@ function conectarZoom() {
   img.addEventListener("dblclick", (evento) => {
     evento.preventDefault();
     const escala = zoom.panzoom.getScale();
-    if (escala > 1.05) zoom.panzoom.reset();
-    else zoom.panzoom.zoom(ZOOM_ACERCADO, { animate: true });
+    const animar = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (escala > 1.05) zoom.panzoom.reset({ animate: animar });
+    else zoom.panzoom.zoom(ZOOM_ACERCADO, { animate: animar });
   });
 
   // Pellizco con dos dedos.
@@ -857,7 +862,9 @@ function montarLibro() {
     showCover: true,
     usePortrait: true,
     autoSize: true,
-    flippingTime: 700,
+    flippingTime: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? VOLTEO_MS_SIN_MOVIMIENTO
+      : VOLTEO_MS,
     maxShadowOpacity: 0.3,
     mobileScrollSupport: true,
     swipeDistance: 20,

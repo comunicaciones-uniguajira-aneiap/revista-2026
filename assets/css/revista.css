@@ -844,3 +844,98 @@ h1 {
     background-size: 90px 90px;
   }
 }
+
+/* ---- Foco visible ------------------------------------------------------ */
+
+:focus-visible {
+  outline: 3px solid var(--rosado-flamenco);
+  outline-offset: 3px;
+}
+
+/* ---- Sin JavaScript ---------------------------------------------------- */
+
+.sin-js {
+  max-width: 560px;
+  margin: 32px auto;
+  text-align: center;
+}
+
+.sin-js__portada {
+  width: min(280px, 60vw);
+  height: auto;
+  border: 1px solid #e6e6e6;
+}
+
+.sin-js__texto {
+  font-size: 1.0625rem;
+}
+
+/* Sin JavaScript no hay libro que encajar en la ventana y la pagina tiene que
+   poder desplazarse. La regla que lo permite va DENTRO del <noscript> de
+   index.html: el elemento <noscript> esta en el DOM siempre, tambien con
+   JavaScript activo, asi que un selector como html:has(noscript) se aplicaria
+   siempre y romperia el lector. */
+
+/* ---- Pantalla de carga ------------------------------------------------- */
+
+.cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex: 1 1 auto;
+  padding: 48px 16px;
+}
+
+.cargando__marca {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+}
+
+.cargando__marca span {
+  color: var(--rosado-flamenco);
+}
+
+.cargando__barra {
+  width: min(280px, 70vw);
+  height: 8px;
+  background: #ececec;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cargando__pulso {
+  width: 40%;
+  height: 100%;
+  background: var(--rosado-flamenco);
+  animation: pulso 1.2s ease-in-out infinite;
+}
+
+@keyframes pulso {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* ---- Reducir movimiento ------------------------------------------------ */
+/*
+   Quien pide menos movimiento no debe recibir el volteo animado ni el pulso
+   de carga. El volteo se reduce a un cambio seco desde app.js.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .cargando__pulso {
+    width: 100%;
+  }
+}

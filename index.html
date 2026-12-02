@@ -87,8 +87,50 @@
         Revista Capitular Tejidos 2026 — Capítulo ANEIAP UNIGUAJIRA
       </h1>
 
+      <noscript>
+        <style>
+          /* Solo se aplica cuando JavaScript esta desactivado: el navegador
+             no procesa el contenido de <noscript> si JavaScript corre. */
+          body {
+            height: auto;
+            overflow: auto;
+          }
+          .cargando,
+          .lector,
+          .contador,
+          .miniaturas,
+          /* Estos dos no hacen nada sin JavaScript. */
+          #copiar-enlace,
+          #abrir-indice {
+            display: none;
+          }
+        </style>
+        <div class="sin-js">
+          <img
+            class="sin-js__portada"
+            src="assets/img/sm/p01.webp"
+            alt="Portada de la Revista Capitular Tejidos 2026"
+          />
+          <p class="sin-js__texto">
+            Para hojear la revista en el navegador hace falta JavaScript. Si
+            prefieres no activarlo, puedes leerla completa en PDF.
+          </p>
+          <p>
+            <a class="boton" href="Revista-Tejidos-2026.pdf" download>
+              Descargar la revista (PDF, 17 MB)
+            </a>
+          </p>
+          <p class="lema">
+            Entre el sol y el desierto, se destaca nuestro talento. ¡UNIGUAJIRA!
+            ¡ANASHIKA!
+          </p>
+        </div>
+      </noscript>
+
       <div class="cargando" id="cargando">
+        <p class="cargando__marca">Tejidos <span>2026</span></p>
         <p class="cargando__texto">Abriendo la revista…</p>
+        <div class="cargando__barra"><div class="cargando__pulso"></div></div>
       </div>
 
       <div class="lector" id="lector" hidden>
