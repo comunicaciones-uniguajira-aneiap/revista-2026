@@ -4,8 +4,11 @@ Sitio web donde se hojea la Revista Capitular 2026. Es un sitio **estático**: n
 hay servidor ni base de datos. Para publicar un cambio basta editar un archivo y
 subirlo.
 
-> **Antes de compartir el enlace:** falta publicarlo y poner la dirección
-> definitiva. Ve a [Publicar por primera vez](#publicar-por-primera-vez).
+**Dirección del sitio:**
+<https://comunicaciones-uniguajira-aneiap.github.io/revista-2026/>
+
+> **Antes de compartir el enlace:** falta subirlo a GitHub y activar Pages.
+> Ve a [Publicar por primera vez](#publicar-por-primera-vez).
 
 ## Qué hay en cada carpeta
 
@@ -145,31 +148,23 @@ equivocados.
 3. Sube esta carpeta:
 
    ```
-   git remote add origin https://github.com/<cuenta>/revista-2026.git
+   git remote add origin https://github.com/comunicaciones-uniguajira-aneiap/revista-2026.git
    git push -u origin main
    ```
 
 4. En el repositorio, entra en **Settings → Pages** y elige la rama `main` y
    la carpeta raíz (`/`).
 5. GitHub te dará una dirección como
-   `https://<cuenta>.github.io/revista-2026/`.
-6. **Abre `index.html` y pon esa dirección** en las dos etiquetas que ahora
-   dicen `http://localhost:8000`:
+   `https://comunicaciones-uniguajira-aneiap.github.io/revista-2026/`.
+6. Comprueba que al pegar el enlace en WhatsApp aparece la tarjeta con la
+   portada.
 
-   ```html
-   <meta property="og:url" content="https://<cuenta>.github.io/revista-2026/" />
-   <meta property="og:image" content="https://<cuenta>.github.io/revista-2026/assets/og/portada-og.png" />
-   ```
-
-   Son el **único** sitio del proyecto donde la dirección está escrita a mano.
-   Hacen falta porque WhatsApp y Facebook no ejecutan JavaScript: sin ellas,
-   al pegar el enlace no sale la portada.
-7. Vuelve a subir el cambio y comprueba que al pegar el enlace en WhatsApp
-   aparece la tarjeta con la portada.
-
-**No compartas el enlace antes del paso 6.** Si el sitio se mueve después,
-todos los enlaces que ya estén circulando dejan de funcionar y WhatsApp
-conserva la vista previa vieja durante días.
+Las etiquetas `og:url` y `og:image` de `index.html` ya apuntan a esa
+dirección. Son el **único** sitio del proyecto donde está escrita a mano, y
+hacen falta porque WhatsApp y Facebook no ejecutan JavaScript: sin ellas, al
+pegar el enlace no sale la portada. **Si algún día el sitio se mueve, hay que
+cambiarlas ahí** — y ten en cuenta que todos los enlaces que ya estén
+circulando dejarán de funcionar.
 
 ## Publicar un cambio
 
