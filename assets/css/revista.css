@@ -1,0 +1,93 @@
+/* Revista Capitular "Tejidos" 2026 — Capítulo ANEIAP UNIGUAJIRA
+   Variables de marca segun UG-GC-M-01 (Manual de Imagen Corporativa Capitular, V.1).
+   Los cinco colores salen del logo capitular; no se anaden otros.
+   Prohibidos: azul rey #0D62AE y azul noche #0B1D49. */
+
+/* ---- Tipografias autoalojadas (subconjunto latin) ---------------------- */
+
+@font-face {
+  font-family: "League Spartan";
+  font-style: normal;
+  font-weight: 700 800;
+  font-display: swap;
+  src: url("../fonts/LeagueSpartan-700-800.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/Barlow-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/Barlow-700.woff2") format("woff2");
+}
+
+/* Peace Sans no esta incluida: el archivo del MIC es un subconjunto incrustado
+   en el PDF y no sirve para web. Si llega con licencia de webfont, se anade aqui
+   un @font-face "Peace Sans" y la variable --fuente-titulos ya la prefiere. */
+
+/* ---- Variables --------------------------------------------------------- */
+
+:root {
+  /* Paleta principal — MIC pag. 12 */
+  --rosado-flamenco: #f15a4e;
+  --azul-mar: #13b0be;
+  --amarillo-desierto: #faa634;
+  --verde-primavera: #23936f;
+  --verde-esperanza: #24b88f;
+
+  /* Tinta y fondo */
+  --negro: #000000;
+  --blanco: #ffffff;
+
+  /* Colores de apoyo — MIC pag. 14. No son de la marca. */
+  --verde-lima: #77c04f;
+  --rojo-alerta: #ff3131;
+
+  /* Tipografia — MIC pag. 16 */
+  --fuente-titulos: "Peace Sans", "League Spartan", system-ui, sans-serif;
+  --fuente-datos: "League Spartan", system-ui, sans-serif;
+  --fuente-texto: "Barlow", system-ui, sans-serif;
+
+  /* Interlineado — MIC pag. 17 */
+  --interlineado-titulo: 0.95;
+  --interlineado-texto: 1.35;
+}
+
+/* ---- Base -------------------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+  background: var(--blanco);
+  color: var(--negro);
+  font-family: var(--fuente-texto);
+  font-weight: 400;
+  line-height: var(--interlineado-texto);
+  text-align: left;
+}
+
+h1 {
+  margin: 0 0 0.5em;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+}
+
+.lema {
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  text-transform: uppercase;
+}
