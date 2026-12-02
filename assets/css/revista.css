@@ -69,13 +69,26 @@
 
 body {
   margin: 0;
-  padding: 24px 16px;
+  /* El lector ocupa la ventana entera: hojear una revista que ademas se
+     desplaza verticalmente se siente roto. */
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: var(--blanco);
   color: var(--negro);
   font-family: var(--fuente-texto);
   font-weight: 400;
   line-height: var(--interlineado-texto);
   text-align: left;
+}
+
+main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 16px;
 }
 
 h1 {
@@ -86,8 +99,278 @@ h1 {
   text-transform: uppercase;
 }
 
-.lema {
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Barra superior ---------------------------------------------------- */
+
+.barra {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+/* Hueco del bloque de logos: reserva ya la altura minima de 120 px que exige
+   el MIC (pag. 10), para que al llegar los archivos nada se recoloque. */
+.bloque-logos {
+  flex: 0 0 auto;
+  min-height: 120px;
+  min-width: 240px;
+}
+
+.barra__titulo {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  font-size: 1.75rem;
+  line-height: var(--interlineado-titulo);
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+.barra__titulo span {
+  color: var(--rosado-flamenco);
+}
+
+.barra__acciones {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* ---- Lector ------------------------------------------------------------ */
+
+.cargando {
+  padding: 48px 0;
+  text-align: center;
+}
+
+.cargando__texto {
   font-family: var(--fuente-datos);
   font-weight: 700;
   text-transform: uppercase;
 }
+
+.lector {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0;
+  min-height: 0;
+}
+
+/* El ancho lo fija ajustarMedidas() en app.js, a partir del alto libre. */
+.libro {
+  flex: 0 0 auto;
+}
+
+.hoja {
+  position: relative;
+  background: var(--blanco);
+  overflow: hidden;
+}
+
+.hoja__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Aviso cuando una pagina no carga: nunca un rectangulo blanco sin explicar. */
+.hoja__aviso {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #f4f4f4;
+  border: 2px dashed #bdbdbd;
+}
+
+.hoja__aviso[hidden] {
+  display: none;
+}
+
+.hoja__aviso-texto {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* ---- Botones ----------------------------------------------------------- */
+
+.boton {
+  font-family: var(--fuente-datos);
+  font-weight: 800;
+  font-size: 1rem;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  /* Blanco sobre rosado flamenco: 3,3:1, permitido solo en rotulos en
+     negrilla de 24 px o mas (MIC pag. 15). */
+  background: var(--rosado-flamenco);
+  color: var(--blanco);
+}
+
+.paso {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--azul-mar);
+  /* Sobre azul mar el texto va en negro: el blanco no cumple contraste
+     (MIC pag. 15). */
+  color: var(--negro);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.paso:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---- Contador y miniaturas --------------------------------------------- */
+
+.contador {
+  flex: 0 0 auto;
+  margin: 0;
+  text-align: center;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.miniaturas {
+  flex: 0 0 auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 0;
+}
+
+.miniaturas__lista {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miniatura {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.miniatura img {
+  width: 56px;
+  height: auto;
+  display: block;
+}
+
+.miniatura--activa {
+  border-color: var(--rosado-flamenco);
+}
+
+.miniatura__numero {
+  display: block;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--negro);
+}
+
+.fallo-total {
+  padding: 48px 16px;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* ---- Pie --------------------------------------------------------------- */
+
+.pie {
+  flex: 0 0 auto;
+  padding: 8px 16px;
+  text-align: center;
+}
+
+.lema {
+  margin: 0;
+  font-family: var(--fuente-datos);
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+/* ---- Celular: una pagina, controles mas compactos ---------------------- */
+
+@media (max-width: 1023px) {
+  .bloque-logos {
+    min-height: 120px;
+    min-width: 180px;
+  }
+
+  .barra__titulo {
+    font-size: 1.25rem;
+  }
+
+  .lector {
+    gap: 0;
+    padding: 8px 0;
+  }
+
+  /* En celular las flechas van encima de los bordes de la pagina: si se
+     sientan al lado, se comen el ancho y la revista queda diminuta. */
+  .paso {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    opacity: 0.9;
+  }
+
+  .paso--atras {
+    left: 2px;
+  }
+
+  .paso--adelante {
+    right: 2px;
+  }
+
+  .miniatura img {
+    width: 44px;
+  }
+}
+

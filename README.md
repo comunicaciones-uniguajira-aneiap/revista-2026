@@ -31,3 +31,15 @@ Para añadir Peace Sans: copiar el `.woff2` a `assets/fonts/`, añadir su
 ## Dónde está la URL del sitio
 
 En `assets/js/config.js`, constante `SITE_URL`. Es el único lugar donde aparece.
+
+## Librerías de terceros
+
+Guardadas dentro del repositorio, no se cargan desde ningún CDN: así el sitio
+no depende de un servicio ajeno dentro de cinco años.
+
+| Librería | Versión | Archivo | Licencia |
+|---|---|---|---|
+| StPageFlip (`page-flip`) | 2.0.7 | `assets/js/vendor/page-flip.browser.js` | MIT |
+
+Para actualizar una: descargar la versión nueva encima del archivo, probar el
+hojeo en computador y en celular, y anotar aquí la versión.

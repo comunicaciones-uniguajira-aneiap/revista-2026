@@ -1,0 +1,339 @@
+// Arranque del sitio de la Revista Capitular "Tejidos" 2026.
+// Aqui vive todo lo que toca el DOM; la logica pura esta en los otros modulos.
+
+import { RUTA_IMG } from "./config.js";
+import { parseHash, formatHash } from "./routing.js";
+import { seccionDePagina, validarSecciones } from "./secciones.js";
+import { planPrecarga } from "./precarga.js";
+
+// A4 vertical: la proporcion de la revista. StPageFlip necesita una medida
+// base y escala desde ahi.
+const BASE_ANCHO = 550;
+const BASE_ALTO = 778;
+
+// Por debajo de este ancho se lee una pagina a la vez (MIC: el celular manda).
+const ANCHO_DOBLE_PAGINA = 1024;
+
+// Alto / ancho de una pagina A4. El libro se dimensiona por el alto disponible
+// para que quepa entero en la ventana sin que haya que desplazarse.
+const PROPORCION_A4 = BASE_ALTO / BASE_ANCHO;
+
+// Espacio que dejan las flechas de paso a cada lado. En celular van encima
+// de la pagina (ver revista.css), asi que casi no restan ancho.
+const ESPACIO_FLECHAS_ESCRITORIO = 120;
+const ESPACIO_FLECHAS_CELULAR = 8;
+
+const estado = {
+  total: 0,
+  secciones: [],
+  libro: null,
+  pagina: 1,
+};
+
+const $ = (id) => document.getElementById(id);
+
+async function leerJSON(ruta) {
+  const respuesta = await fetch(ruta);
+  if (!respuesta.ok) throw new Error(`${ruta}: ${respuesta.status}`);
+  return respuesta.json();
+}
+
+function rutaPagina(tamano, pagina) {
+  return `${RUTA_IMG}/${tamano}/p${String(pagina).padStart(2, "0")}.webp`;
+}
+
+function textoAlternativo(pagina) {
+  const seccion = seccionDePagina(estado.secciones, pagina);
+  return seccion
+    ? `Página ${pagina} — ${seccion.titulo}`
+    : `Página ${pagina} de la revista`;
+}
+
+/**
+ * Una hoja del libro: marco de posicion, imagen y, si la imagen no llega,
+ * un aviso con boton de reintento. Nunca se queda un rectangulo blanco mudo.
+ */
+function crearHoja(pagina) {
+  const hoja = document.createElement("div");
+  hoja.className = "hoja";
+  hoja.dataset.pagina = String(pagina);
+
+  const img = document.createElement("img");
+  img.className = "hoja__img";
+  img.alt = textoAlternativo(pagina);
+  img.loading = pagina <= 3 ? "eager" : "lazy";
+  img.decoding = "async";
+  img.draggable = false;
+  img.src = rutaPagina("sm", pagina);
+
+  const aviso = document.createElement("div");
+  aviso.className = "hoja__aviso";
+  aviso.hidden = true;
+  aviso.innerHTML =
+    '<p class="hoja__aviso-texto">No se pudo cargar esta página.</p>';
+
+  const reintentar = document.createElement("button");
+  reintentar.type = "button";
+  reintentar.className = "boton boton--reintentar";
+  reintentar.textContent = "Reintentar";
+  reintentar.addEventListener("click", (evento) => {
+    evento.stopPropagation();
+    aviso.hidden = true;
+    img.hidden = false;
+    // El parametro corta la cache del navegador, que ya guardo el fallo.
+    img.src = `${rutaPagina("sm", pagina)}?reintento=${Date.now()}`;
+  });
+  aviso.append(reintentar);
+
+  img.addEventListener("error", () => {
+    img.hidden = true;
+    aviso.hidden = false;
+  });
+  img.addEventListener("load", () => {
+    aviso.hidden = true;
+    img.hidden = false;
+  });
+
+  hoja.append(img, aviso);
+  return hoja;
+}
+
+function precargar(pagina) {
+  for (const vecina of planPrecarga(pagina, estado.total)) {
+    const img = new Image();
+    img.src = rutaPagina("sm", vecina);
+  }
+}
+
+function actualizarContador() {
+  const contador = $("contador");
+  const enDoble = estado.libro?.getOrientation() === "landscape";
+  const actual = estado.pagina;
+
+  if (!enDoble || actual === 1 || actual === estado.total) {
+    contador.textContent = `${actual} / ${estado.total}`;
+    return;
+  }
+  // En doble pagina StPageFlip muestra la par a la izquierda y la impar a la
+  // derecha; el indice que reporta es el de la hoja izquierda.
+  const derecha = Math.min(actual + 1, estado.total);
+  contador.textContent = `${actual} – ${derecha} / ${estado.total}`;
+}
+
+function marcarMiniatura(pagina) {
+  for (const boton of document.querySelectorAll(".miniatura")) {
+    const activa = Number(boton.dataset.pagina) === pagina;
+    boton.classList.toggle("miniatura--activa", activa);
+    boton.setAttribute("aria-current", activa ? "page" : "false");
+  }
+}
+
+function alCambiarPagina(pagina) {
+  estado.pagina = pagina;
+  actualizarContador();
+  marcarMiniatura(pagina);
+  precargar(pagina);
+  const hash = formatHash({ vista: "revista", pagina });
+  if (location.hash !== hash) {
+    history.replaceState(null, "", hash);
+  }
+}
+
+function irA(pagina) {
+  const destino = Math.min(Math.max(pagina, 1), estado.total);
+  estado.libro.flip(destino - 1);
+}
+
+function construirMiniaturas() {
+  const lista = $("miniaturas-lista");
+  const fragmento = document.createDocumentFragment();
+
+  for (let pagina = 1; pagina <= estado.total; pagina += 1) {
+    const item = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "miniatura";
+    boton.dataset.pagina = String(pagina);
+    boton.setAttribute("aria-label", `Ir a la página ${pagina}`);
+
+    const img = document.createElement("img");
+    img.src = rutaPagina("thumb", pagina);
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+
+    const numero = document.createElement("span");
+    numero.className = "miniatura__numero";
+    numero.textContent = String(pagina);
+
+    boton.append(img, numero);
+    boton.addEventListener("click", () => irA(pagina));
+    item.append(boton);
+    fragmento.append(item);
+  }
+  lista.append(fragmento);
+}
+
+/**
+ * Da al libro el ancho que hace que su alto quepa en el espacio libre.
+ *
+ * StPageFlip deriva el alto del ancho del contenedor, asi que para que la
+ * revista entre entera en la ventana —sin desplazamiento, que es lo que mata
+ * la sensacion de hojear— hay que ir al reves: partir del alto disponible.
+ */
+function ajustarMedidas() {
+  const lector = $("lector");
+  const libro = $("libro");
+  if (!lector || !estado.libro) return;
+
+  const dobles = window.innerWidth >= ANCHO_DOBLE_PAGINA ? 2 : 1;
+  const estilo = getComputedStyle(lector);
+  const altoLibre =
+    lector.clientHeight -
+    parseFloat(estilo.paddingTop) -
+    parseFloat(estilo.paddingBottom);
+  const espacioFlechas =
+    dobles === 2 ? ESPACIO_FLECHAS_ESCRITORIO : ESPACIO_FLECHAS_CELULAR;
+  const anchoLibre = lector.clientWidth - espacioFlechas;
+
+  const anchoPorAlto = (altoLibre / PROPORCION_A4) * dobles;
+  let ancho = Math.max(240, Math.min(anchoLibre, anchoPorAlto));
+
+  // update() de StPageFlip vuelve a la primera pagina, asi que hay que
+  // devolver al lector donde estaba. Sin esto, girar el telefono o abrir un
+  // enlace #p=12 te deja en la portada.
+  const paginaAntes = estado.pagina;
+
+  libro.style.width = `${Math.floor(ancho)}px`;
+  estado.libro.update();
+
+  // StPageFlip anade sombra y margenes propios, asi que el alto real puede
+  // pasarse de la cuenta. Se mide lo que de verdad ocupa y se corrige una vez.
+  const altoReal = libro.getBoundingClientRect().height;
+  if (altoReal > altoLibre && altoReal > 0) {
+    ancho = Math.max(240, ancho * (altoLibre / altoReal));
+    libro.style.width = `${Math.floor(ancho)}px`;
+    estado.libro.update();
+  }
+
+  if (estado.libro.getCurrentPageIndex() !== paginaAntes - 1) {
+    estado.libro.turnToPage(paginaAntes - 1);
+  }
+  estado.pagina = paginaAntes;
+  actualizarContador();
+  marcarMiniatura(paginaAntes);
+}
+
+function conectarControles() {
+  $("anterior").addEventListener("click", () => estado.libro.flipPrev());
+  $("siguiente").addEventListener("click", () => estado.libro.flipNext());
+
+  document.addEventListener("keydown", (evento) => {
+    // El objetivo puede ser el propio document, que no tiene matches().
+    const destino = evento.target;
+    if (destino instanceof Element && destino.closest("input, textarea")) return;
+    if (evento.key === "ArrowLeft") estado.libro.flipPrev();
+    if (evento.key === "ArrowRight") estado.libro.flipNext();
+  });
+
+  // Rueda horizontal (trackpad): pasar de pagina.
+  let ruedaOcupada = false;
+  $("libro").addEventListener(
+    "wheel",
+    (evento) => {
+      if (Math.abs(evento.deltaX) <= Math.abs(evento.deltaY)) return;
+      if (ruedaOcupada) return;
+      ruedaOcupada = true;
+      setTimeout(() => {
+        ruedaOcupada = false;
+      }, 400);
+      if (evento.deltaX > 0) estado.libro.flipNext();
+      else estado.libro.flipPrev();
+    },
+    { passive: true },
+  );
+
+  window.addEventListener("resize", ajustarMedidas);
+  window.addEventListener("orientationchange", ajustarMedidas);
+}
+
+function montarLibro() {
+  const contenedor = $("libro");
+  const libro = new window.St.PageFlip(contenedor, {
+    width: BASE_ANCHO,
+    height: BASE_ALTO,
+    size: "stretch",
+    minWidth: 240,
+    maxWidth: 820,
+    minHeight: 340,
+    maxHeight: 1160,
+    showCover: true,
+    usePortrait: true,
+    autoSize: true,
+    flippingTime: 700,
+    maxShadowOpacity: 0.3,
+    mobileScrollSupport: true,
+    swipeDistance: 20,
+  });
+
+  const hojas = [];
+  for (let pagina = 1; pagina <= estado.total; pagina += 1) {
+    hojas.push(crearHoja(pagina));
+  }
+  libro.loadFromHTML(hojas);
+
+  libro.on("flip", (evento) => alCambiarPagina(evento.data + 1));
+  libro.on("changeOrientation", ajustarMedidas);
+
+  return libro;
+}
+
+async function iniciar() {
+  try {
+    const [manifiesto, secciones] = await Promise.all([
+      leerJSON("data/paginas.json"),
+      leerJSON("data/secciones.json"),
+    ]);
+
+    estado.total = manifiesto.total;
+    estado.secciones = secciones;
+
+    const errores = validarSecciones(secciones, estado.total);
+    if (errores.length > 0) {
+      console.warn("data/secciones.json tiene problemas:", errores);
+    }
+
+    $("cargando").hidden = true;
+    $("lector").hidden = false;
+
+    estado.libro = montarLibro();
+    construirMiniaturas();
+    conectarControles();
+
+    // La pagina inicial se fija ANTES de medir: ajustarMedidas() la conserva.
+    const inicial = parseHash(location.hash, estado.total, secciones);
+    estado.pagina = inicial.pagina;
+    if (inicial.pagina !== 1) {
+      estado.libro.turnToPage(inicial.pagina - 1);
+    }
+    ajustarMedidas();
+    alCambiarPagina(inicial.pagina);
+
+    // Para la verificacion manual desde la consola del navegador.
+    window.__revista = {
+      irA,
+      paginaActual: () => estado.pagina,
+      total: () => estado.total,
+      orientacion: () => estado.libro.getOrientation(),
+    };
+  } catch (error) {
+    console.error("No se pudo abrir la revista:", error);
+    $("cargando").hidden = true;
+    $("fallo-total").hidden = false;
+  }
+}
+
+// El ancho de corte vive tambien en CSS; aqui solo documenta la intencion.
+export { ANCHO_DOBLE_PAGINA };
+
+iniciar();

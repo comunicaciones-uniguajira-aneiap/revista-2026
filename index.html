@@ -8,19 +8,80 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>Revista Capitular Tejidos 2026 · ANEIAP UNIGUAJIRA</title>
     <link rel="stylesheet" href="assets/css/revista.css" />
+    <link
+      rel="preload"
+      as="image"
+      href="assets/img/sm/p01.webp"
+      type="image/webp"
+    />
   </head>
   <body>
-    <h1>Tejidos 2026</h1>
-    <p>
-      Personas, historias y proyectos que se entrelazan. Revista Capitular del
-      Capítulo ANEIAP UNIGUAJIRA.
-    </p>
+    <header class="barra">
+      <!-- LOGOS: pendiente archivos oficiales de la carpeta MIC CAPITULAR.
+           Reglas (MIC pag. 25): ANEIAP primero y el capitular segundo, los dos
+           a la misma altura, separacion y margen = ancho de la "A" de ANEIAP,
+           sobre forma blanca, minimo 120 px de alto. El hueco ya reserva esa
+           altura para que al llegar los archivos no haya que recolocar nada. -->
+      <div class="bloque-logos" data-pendiente="logos oficiales" aria-hidden="true"></div>
 
-    <footer>
+      <p class="barra__titulo">Tejidos <span>2026</span></p>
+
+      <div class="barra__acciones">
+        <!-- Indice y descarga del PDF llegan en sus propias tareas. -->
+      </div>
+    </header>
+
+    <main>
+      <h1 class="visualmente-oculto">
+        Revista Capitular Tejidos 2026 — Capítulo ANEIAP UNIGUAJIRA
+      </h1>
+
+      <div class="cargando" id="cargando">
+        <p class="cargando__texto">Abriendo la revista…</p>
+      </div>
+
+      <div class="lector" id="lector" hidden>
+        <button
+          class="paso paso--atras"
+          id="anterior"
+          type="button"
+          aria-label="Página anterior"
+        >
+          <span aria-hidden="true">◀</span>
+        </button>
+
+        <div class="libro" id="libro"></div>
+
+        <button
+          class="paso paso--adelante"
+          id="siguiente"
+          type="button"
+          aria-label="Página siguiente"
+        >
+          <span aria-hidden="true">▶</span>
+        </button>
+      </div>
+
+      <p class="contador" id="contador" role="status" aria-live="polite"></p>
+
+      <nav class="miniaturas" id="miniaturas" aria-label="Ir a una página">
+        <ul class="miniaturas__lista" id="miniaturas-lista"></ul>
+      </nav>
+
+      <p class="fallo-total" id="fallo-total" hidden>
+        No se pudo abrir la revista.
+        <a href="Revista-Tejidos-2026.pdf" download>Descárgala en PDF</a>.
+      </p>
+    </main>
+
+    <footer class="pie">
       <p class="lema">
         Entre el sol y el desierto, se destaca nuestro talento. ¡UNIGUAJIRA!
         ¡ANASHIKA!
       </p>
     </footer>
+
+    <script src="assets/js/vendor/page-flip.browser.js"></script>
+    <script type="module" src="assets/js/app.js"></script>
   </body>
 </html>
