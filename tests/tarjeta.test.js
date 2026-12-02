@@ -9,6 +9,8 @@ import {
   MARGEN_SUPERIOR,
   MARGEN_INFERIOR,
   TEXTO_MINIMO,
+  LOGO_ALTO,
+  LOGO_ANEIAP,
 } from "../assets/js/tarjeta.js";
 import { COLORES, NEGRO } from "../assets/js/config.js";
 
@@ -139,4 +141,46 @@ test("el texto no se monta sobre la cenefa ni sobre el pie", () => {
       );
     }
   }
+});
+
+test("los logos cumplen orden, misma altura y espacio de seguridad A sobre fondo blanco", () => {
+  const elementos = dibujar(DATOS.perfiles[0]);
+  const fondoLogos = elementos.find((e) => e.nombre === "logos");
+  const aneiap = elementos.find((e) => e.nombre === "logo-aneiap");
+  const capitular = elementos.find((e) => e.nombre === "logo-capitular");
+  const marca = elementos.find((e) => e.nombre === "marca-tejidos");
+
+  assert.ok(fondoLogos && aneiap && capitular, "faltan el bloque blanco o los dos logos");
+  assert.equal(fondoLogos.color.toLowerCase(), "#ffffff");
+  assert.equal(aneiap.h, LOGO_ALTO);
+  assert.equal(capitular.h, aneiap.h, "los dos logos deben tener la misma altura");
+  assert.equal(capitular.y, aneiap.y, "los dos logos deben alinearse arriba");
+  assert.equal(
+    capitular.y + capitular.h,
+    aneiap.y + aneiap.h,
+    "los dos logos deben alinearse abajo",
+  );
+  assert.ok(aneiap.x < capitular.x, "ANEIAP debe ir primero y el capitular al lado");
+
+  const espacioA = Math.round((aneiap.h * LOGO_ANEIAP.anchoA) / LOGO_ANEIAP.alto);
+  assert.equal(aneiap.x - fondoLogos.x, espacioA, "margen izquierdo igual al ancho de la A");
+  assert.equal(
+    capitular.x - (aneiap.x + aneiap.w),
+    espacioA,
+    "separacion entre logos igual al ancho de la A",
+  );
+  assert.ok(
+    fondoLogos.x + fondoLogos.w - (capitular.x + capitular.w) >= espacioA,
+    "margen derecho dentro de la cabecera blanca al menos igual al ancho de la A",
+  );
+  assert.ok(
+    !marca || marca.x - (capitular.x + capitular.w) >= espacioA,
+    "la marca editorial respeta el espacio de seguridad A a la derecha del logo capitular",
+  );
+  assert.equal(aneiap.y - fondoLogos.y, espacioA, "margen superior igual al ancho de la A");
+  assert.equal(
+    fondoLogos.y + fondoLogos.h - (aneiap.y + aneiap.h),
+    espacioA,
+    "margen inferior igual al ancho de la A",
+  );
 });
